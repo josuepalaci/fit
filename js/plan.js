@@ -1,6 +1,7 @@
 import { ART } from "./arte.js";
 import { iso, parseIso, mondayOf } from "./fechas.js";
 import { crearAlmacen } from "./estado.js";
+import { segundosDe, abrirTemporizador } from "./temporizador.js";
 
 export function initPlan(){
 "use strict";
@@ -196,9 +197,8 @@ weeksEl.addEventListener("click",function(e){
 
 /* ---------- ficha del día ---------- */
 var sheet=document.getElementById("sheet");
-function secsOf(d){var m=/(\d+)(?:\s*[–-]\s*(\d+))?\s*(s|min)\b/.exec(d);if(!m)return 0;var n=+(m[2]||m[1]);return m[3]==="min"?n*60:n;}
 function stepBtn(id,s,on,small){
-  var secs=secsOf(s.d);
+  var secs=segundosDe(s.d);
   return '<li class="stepwrap'+(on?" on":"")+'"><button type="button" class="step'+(small?" small":"")+'" data-step="'+id+'" aria-pressed="'+on+'">'+
     (small?"":'<span class="ico">'+ART[s.a]+'</span>')+
     '<span class="txt"><span class="name">'+s.n+'</span><span class="dose">'+s.d+'</span><span class="tip">'+s.t+'</span></span><span class="box"></span></button>'+
@@ -268,81 +268,19 @@ document.getElementById("moreBtn").addEventListener("click",function(){
 });
 
 /* ---------- cronómetro ---------- */
-var tEl=document.getElementById("timer"),tNum=document.getElementById("tNum"),tPhase=document.getElementById("tPhase"),tFill=document.getElementById("tFill"),
-    tPause=document.getElementById("tPause"),tAlert=document.getElementById("tAlert");
-var T={id:null,secs:0,phase:"",end:0,left:0,iv:0,ctx:null,wl:null,last:-1,opener:null};
-function fmt(n){var m=Math.floor(n/60),r=n%60;return m+":"+(r<10?"0":"")+r;}
-function beep(f,ms,delay){
-  if(!state.alert||!T.ctx)return;
-  try{var o=T.ctx.createOscillator(),g=T.ctx.createGain(),t=T.ctx.currentTime+(delay||0)/1000;
-    o.type="sine";o.frequency.value=f;o.connect(g);g.connect(T.ctx.destination);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+ms/1000);
-    o.start(t);o.stop(t+ms/1000+.05);}catch(e){}
-}
-function buzz(p){if(state.alert&&navigator.vibrate){try{navigator.vibrate(p);}catch(e){}}}
-function setAlertLabel(){tAlert.textContent="Sonido y vibración: "+(state.alert?"activados":"desactivados");}
-function wake(){try{if(navigator.wakeLock&&!T.wl){navigator.wakeLock.request("screen").then(function(l){T.wl=l;l.addEventListener("release",function(){T.wl=null;});}).catch(function(){});}}catch(e){}}
-function paint(ms){
-  var sec=Math.max(0,Math.ceil(ms/1000));
-  tNum.textContent=fmt(sec);
-  if(T.phase==="prep")tFill.style.width="0%";
-  else tFill.style.width=(100-Math.min(100,ms/(T.secs*1000)*100))+"%";
-  return sec;
-}
-function startPhase(ph){
-  T.phase=ph;T.last=-1;
-  var dur=ph==="prep"?5000:T.secs*1000;
-  T.end=Date.now()+dur;
-  tEl.classList.remove("finished");tPause.hidden=false;tPause.textContent="Pausar";
-  tPhase.textContent=ph==="prep"?"Prepárate":"En marcha";
-  paint(dur);
-  clearInterval(T.iv);T.iv=setInterval(tick,200);
-}
-function tick(){
-  if(T.phase==="pause"||T.phase==="done")return;
-  var ms=T.end-Date.now(),sec=paint(ms);
-  if(sec!==T.last){
-    T.last=sec;
-    if(ms>0&&sec<=3&&sec>=1)beep(660,120);
-  }
-  if(ms<=0){
-    if(T.phase==="prep"){beep(880,300);buzz(120);startPhase("run");}
-    else{
-      T.phase="done";clearInterval(T.iv);
-      tEl.classList.add("finished");tPhase.textContent="¡Tiempo!";tNum.textContent="0:00";tFill.style.width="100%";tPause.hidden=true;
-      beep(880,220,0);beep(880,220,320);beep(1175,500,640);buzz([300,150,300,150,600]);
-    }
-  }
-}
 function openTimer(btn){
-  T.id=btn.dataset.timer;T.secs=+btn.dataset.secs;T.opener=btn;
-  document.getElementById("tName").textContent=btn.dataset.name;
-  document.getElementById("tArt").innerHTML=btn.dataset.art?ART[btn.dataset.art]:"";
-  tEl.className="timer "+sheet.className.replace("sheet","").trim();
-  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){T.ctx=T.ctx||new AC();if(T.ctx.resume)T.ctx.resume();}}catch(e){}
-  setAlertLabel();
-  tEl.hidden=false;document.querySelector("main").inert=true;document.body.style.overflow="hidden";
-  wake();startPhase("prep");
-  document.getElementById("tDone").focus();
+  var id=btn.dataset.timer;
+  abrirTemporizador({
+    segundos:+btn.dataset.secs,nombre:btn.dataset.name,arte:btn.dataset.art,
+    clase:sheet.className.replace("sheet","").trim(),abridor:btn,
+    alerta:function(){return state.alert;},
+    alAlternarAlerta:function(v){state.alert=v;save();},
+    alTerminar:function(){
+      var st=day(sel);st.steps=st.steps||{};st.steps[id]=1;save();
+      renderCal();renderSheet();renderLevel();
+    }
+  });
 }
-function closeTimer(){
-  clearInterval(T.iv);T.phase="";tEl.hidden=true;document.querySelector("main").inert=false;document.body.style.overflow="";
-  if(T.wl){try{T.wl.release();}catch(e){}T.wl=null;}
-  var o=T.opener&&document.querySelector('[data-timer="'+T.id+'"]');(o||sheet).focus&&(o||sheet).focus();
-}
-document.getElementById("tClose").addEventListener("click",closeTimer);
-document.getElementById("tReset").addEventListener("click",function(){startPhase("prep");});
-tPause.addEventListener("click",function(){
-  if(T.phase==="pause"){T.end=Date.now()+T.left;T.phase=T.resume;tPhase.textContent=T.phase==="prep"?"Prepárate":"En marcha";tPause.textContent="Pausar";T.iv=setInterval(tick,200);}
-  else if(T.phase==="prep"||T.phase==="run"){T.left=Math.max(0,T.end-Date.now());T.resume=T.phase;T.phase="pause";clearInterval(T.iv);tPhase.textContent="En pausa";tPause.textContent="Seguir";}
-});
-tAlert.addEventListener("click",function(){state.alert=!state.alert;save();setAlertLabel();if(state.alert){beep(660,120);buzz(80);}});
-document.getElementById("tDone").addEventListener("click",function(){
-  var st=day(sel);st.steps=st.steps||{};st.steps[T.id]=1;save();
-  closeTimer();renderCal();renderSheet();renderLevel();
-});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!tEl.hidden)closeTimer();});
-document.addEventListener("visibilitychange",function(){if(!tEl.hidden){if(document.visibilityState==="visible"){wake();tick();}}});
 
 /* ---------- nivel ---------- */
 var LKEYS=["principiante","intermedio","experto"];
