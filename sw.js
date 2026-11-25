@@ -33,7 +33,7 @@ var FILES = [
 ];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
@@ -48,7 +48,7 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   /* El botón de actualizar pide con cache:"reload" para comprobar que hay conexión antes de borrar la copia:
      eso va directo a la red, nunca a la caché. */
-  if (e.request.cache === "reload") return;
+  if (e.request.cache === "reload" && e.request.mode !== "navigate") return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
