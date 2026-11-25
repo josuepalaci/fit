@@ -38,3 +38,12 @@ test("catálogo real: las dosis por tiempo se pueden cronometrar", () => {
   const malos = leer().ejercicios.filter((e) => e.medida === "tiempo" && !(segundosDe(e.dosis) > 0));
   assert.deepEqual(malos.map((e) => `${e.id}: ${e.dosis}`), []);
 });
+test("catálogo real: casa y ambos solo piden equipo que suele haber en casa", () => {
+  const permitido = {
+    casa: ["silla", "toalla", "mochila", "colchoneta", "botellas", "bolsas con peso", "escalón", "mesa", "banda elástica", "mancuernas"],
+    ambos: ["silla", "toalla", "colchoneta"],
+  };
+  const malos = leer().ejercicios.flatMap((e) =>
+    e.equipo.filter((q) => permitido[e.lugar] && !permitido[e.lugar].includes(q)).map((q) => `${e.id} (${e.lugar}): ${q}`));
+  assert.deepEqual(malos, []);
+});
