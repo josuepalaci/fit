@@ -20,7 +20,8 @@ var FILES = [
   "./js/catalogo.js",
   "./js/ordenador.js",
   "./js/adaptar.js",
-  "./js/recomendar.js"
+  "./js/recomendar.js",
+  "./js/importar.js"
 ];
 
 self.addEventListener("install", function (e) {
