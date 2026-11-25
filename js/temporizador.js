@@ -52,8 +52,10 @@ function tick(){
     }
   }
 }
+/* El cronómetro cubre la pantalla: el contenido y el menú inferior quedan inertes mientras está abierto. */
+function bloquear(v){document.querySelectorAll("main, .menu").forEach(function(n){n.inert=v;});}
 function cerrar(){
-  clearInterval(T.iv);T.phase="";E.el.hidden=true;document.querySelector("main").inert=false;document.body.style.overflow="";
+  clearInterval(T.iv);T.phase="";E.el.hidden=true;bloquear(false);document.body.style.overflow="";
   if(T.wl){try{T.wl.release();}catch(e){}T.wl=null;}
   var o=T.opener;if(o&&o.isConnected&&o.focus)o.focus();
 }
@@ -83,7 +85,7 @@ export function abrirTemporizador(o){
   E.el.className="timer "+(o.clase||"");
   try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){T.ctx=T.ctx||new AC();if(T.ctx.resume)T.ctx.resume();}}catch(e){}
   setAlertLabel();
-  E.el.hidden=false;document.querySelector("main").inert=true;document.body.style.overflow="hidden";
+  E.el.hidden=false;bloquear(true);document.body.style.overflow="hidden";
   wake();startPhase("prep");
   E.done.focus();
 }

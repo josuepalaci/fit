@@ -1,9 +1,8 @@
 import { ART } from "./arte.js";
 import { iso, parseIso, mondayOf } from "./fechas.js";
-import { crearAlmacen } from "./estado.js";
 import { segundosDe, abrirTemporizador } from "./temporizador.js";
 
-export function initPlan(){
+export function initPlan(almacen){
 "use strict";
 
 /* ---------- contenido del plan ---------- */
@@ -141,7 +140,6 @@ function plan(i){
 
 /* ---------- estado ---------- */
 var storeOK=true;
-var almacen=crearAlmacen((function(){try{return localStorage;}catch(e){return {getItem:function(){throw e;},setItem:function(){throw e;}};}})(),iso(mondayOf(new Date())));
 var state=almacen.estado;
 function save(){
   storeOK=almacen.guardar();

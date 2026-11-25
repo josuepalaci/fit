@@ -47,6 +47,8 @@
   --fuerza-tx:#2f49b8; --camina-tx:#0a6b49; --movil-tx:#8a5200; --descanso-tx:#4d6269;
   --font-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
   --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --accent-soft:color-mix(in srgb,var(--accent) 16%,var(--surface));
+  --menu-h:64px;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -78,14 +80,18 @@ input,textarea{caret-color:var(--accent)}
 input[type=date]{accent-color:var(--accent)}
 button,summary{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45}
-main{max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(48px,calc(env(safe-area-inset-bottom) + 24px)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+main{max-width:480px;min-height:100dvh;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(var(--menu-h) + env(safe-area-inset-bottom) + 32px) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+/* una vista a la vez; el router pone hidden en las demás */
+.vista,.vista-cuerpo{display:flex;flex-direction:column;gap:20px}
+.vista[hidden]{display:none}
+.top h1:focus{outline:none}
 h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.1}
 h1{font-size:26px;font-weight:800}
 h2{font-size:24px;font-weight:800}
 h3{font-size:15px;font-weight:600;font-family:var(--font-body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 /* cabecera y progreso */
 .top{display:flex;flex-direction:column;gap:10px}
@@ -93,11 +99,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .top-row h1{flex:1}
 .count{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
 .count b{color:var(--ink);font-size:20px;font-family:var(--font-display)}
-.refresh{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;padding:0}
-.refresh svg{width:22px;height:22px}
+.acciones{flex:none;display:flex;gap:8px}
+.hbtn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;padding:0;text-decoration:none}
+.hbtn svg{width:22px;height:22px}
+.gear[aria-current="page"]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .refresh.busy svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(92vw,420px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;bottom:calc(var(--menu-h) + env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:60;max-width:min(92vw,420px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
@@ -200,6 +208,44 @@ details .inner{padding:0 0 14px;display:flex;flex-direction:column;gap:10px;font
 .field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
 .field input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
 .warn{font-size:13px;color:var(--muted)}
+/* menú inferior: fijo, respeta las zonas seguras; el cronómetro (z 50) y el aviso (z 60) quedan encima */
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.menu-in{max-width:480px;height:var(--menu-h);margin:0 auto;padding:0 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.menu a{min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;
+  color:var(--muted);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.01em}
+.menu a:focus-visible{outline-offset:-3px}
+.menu .pill{width:56px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background-color .2s,color .2s,transform .15s cubic-bezier(.22,1,.36,1)}
+.menu svg{width:22px;height:22px}
+.menu .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu a[aria-current="page"]{color:var(--ink)}
+.menu a[aria-current="page"] .pill{background:var(--accent-soft);color:var(--accent)}
+.menu a:active .pill{transform:scale(.94)}
+/* teléfono en horizontal: menú más bajo, icono y texto en línea */
+@media (orientation:landscape) and (max-height:500px){
+  :root{--menu-h:52px}
+  .menu-in{padding-block:4px}
+  .menu a{flex-direction:row;gap:6px;font-size:13px;border-radius:99px;transition:background-color .2s}
+  .menu .pill{width:auto;height:auto;background:none!important}
+  .menu a[aria-current="page"]{background:var(--accent-soft)}
+  .menu a[aria-current="page"] .pill{color:var(--accent)}
+}
+
+/* estados de las vistas nuevas */
+.vacio,.aviso{background:var(--surface);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column}
+.vacio{align-items:center;text-align:center;gap:6px;padding:32px 20px 28px}
+.vacio-ico{width:64px;height:64px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:8px}
+.vacio-ico svg{width:30px;height:30px}
+.vacio-tit{font-family:var(--font-display);font-weight:800;font-size:20px;line-height:1.15}
+.vacio-tx{color:var(--muted);max-width:34ch;text-wrap:pretty}
+.vacio .ghost{margin-top:14px;padding:0 20px}
+.enlace{display:inline-grid;place-items:center;color:inherit;text-decoration:none}
+.aviso{gap:6px;padding:18px 16px}
+.aviso-tit{font-weight:700}
+.aviso-tx{color:var(--muted);font-size:15px}
+.aviso .ghost{margin-top:10px;align-self:flex-start;padding:0 22px}
+.cargando{color:var(--muted);font-weight:600;padding:8px 2px}
+@media (hover:hover){.menu a:hover:not([aria-current="page"]) .pill{background:var(--bg)}.hbtn:hover{background:var(--bg)}}
 @media (hover:hover){.day:hover:not(.sel){border-color:var(--line)}.step:hover:not([aria-pressed="true"]),.ghost:hover,.scale button:hover:not([aria-pressed="true"]){background:var(--bg)}.cta:hover{filter:brightness(1.08)}}
 .day,.step,.scale button,.cta,.ghost{transition:background-color .15s,border-color .15s,transform .15s cubic-bezier(.22,1,.36,1)}
 .day:active,.step:active,.cta:active,.ghost:active{transform:scale(.98)}
@@ -208,11 +254,27 @@ details .inner{padding:0 0 14px;display:flex;flex-direction:column;gap:10px;font
 </head>
 <body>
 <main>
+  <section id="vista-hoy" class="vista" data-vista="hoy" aria-labelledby="h-hoy">
+    <header class="top"><div class="top-row"><h1 id="h-hoy" tabindex="-1">Hoy</h1></div></header>
+    <div class="vista-cuerpo"></div>
+  </section>
+  <section id="vista-listas" class="vista" data-vista="listas" aria-labelledby="h-listas" hidden>
+    <header class="top"><div class="top-row"><h1 id="h-listas" tabindex="-1">Listas</h1></div></header>
+    <div class="vista-cuerpo"></div>
+  </section>
+  <section id="vista-biblioteca" class="vista" data-vista="biblioteca" aria-labelledby="h-biblioteca" hidden>
+    <header class="top"><div class="top-row"><h1 id="h-biblioteca" tabindex="-1">Biblioteca</h1></div></header>
+    <div class="vista-cuerpo"></div>
+  </section>
+  <section id="vista-plan" class="vista" data-vista="plan" aria-labelledby="title" hidden>
   <header class="top">
     <div class="top-row">
-      <h1 id="title">Plan de 4 semanas</h1>
+      <h1 id="title" tabindex="-1">Plan de 4 semanas</h1>
       <div class="count"><b id="doneN">0</b> de <span id="totalN">28</span> días</div>
-      <button type="button" class="refresh" id="refreshBtn" aria-label="Actualizar la app (borra la copia guardada y la descarga de nuevo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button>
+      <div class="acciones" id="acciones">
+        <a class="hbtn gear" id="gearBtn" href="#/ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <button type="button" class="hbtn refresh" id="refreshBtn" aria-label="Actualizar la app (borra la copia guardada y la descarga de nuevo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button>
+      </div>
     </div>
     <div class="bar" role="progressbar" aria-label="Avance del plan" aria-valuemin="0" aria-valuemax="28" aria-valuenow="0" id="bar"><i id="barFill" style="width:0%"></i></div>
   </header>
@@ -266,7 +328,21 @@ details .inner{padding:0 0 14px;display:flex;flex-direction:column;gap:10px;font
       <p class="warn" id="offMsg"></p>
     </div>
   </details>
+  </section>
+  <section id="vista-ajustes" class="vista" data-vista="ajustes" aria-labelledby="h-ajustes" hidden>
+    <header class="top"><div class="top-row"><h1 id="h-ajustes" tabindex="-1">Ajustes</h1></div></header>
+    <div class="vista-cuerpo"></div>
+  </section>
 </main>
+
+<nav class="menu" aria-label="Secciones">
+  <div class="menu-in">
+    <a href="#/hoy" data-ruta="hoy"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></span><span class="lbl">Hoy</span></a>
+    <a href="#/listas" data-ruta="listas"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><circle cx="5" cy="6.5" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="5" cy="17.5" r="1.2"/></svg></span><span class="lbl">Listas</span></a>
+    <a href="#/biblioteca" data-ruta="biblioteca"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="6.5" width="3.5" height="11" rx="1.2"/><rect x="15.5" y="6.5" width="3.5" height="11" rx="1.2"/><path d="M2.5 10v4M21.5 10v4M8.5 12h7"/></svg></span><span class="lbl">Biblioteca</span></a>
+    <a href="#/plan" data-ruta="plan"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg></span><span class="lbl">Plan</span></a>
+  </div>
+</nav>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
