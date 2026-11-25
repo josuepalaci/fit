@@ -10,7 +10,11 @@ var FILES = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
-  "./icons/favicon-32.png"
+  "./icons/favicon-32.png",
+  "./js/app.js",
+  "./js/plan.js",
+  "./js/arte.js",
+  "./js/fechas.js"
 ];
 
 self.addEventListener("install", function (e) {
