@@ -382,6 +382,36 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .opcion:has(input:checked){background:var(--accent-soft);border-color:transparent}
 @media (hover:hover){.fila:hover:not(:disabled),.opcion:hover{background:var(--bg)}.opcion:has(input:checked):hover{background:var(--accent-soft)}.chip:hover input:not(:checked):not(:disabled)+span{background:var(--bg)}.segmento .chip:hover input:not(:checked)+span{background:var(--bg)}}
 @media (prefers-reduced-motion:reduce){.hoja[open],.hoja[open]::backdrop{animation:none}}
+/* ===== Listas ===== */
+.listas{display:flex;flex-direction:column;gap:24px}
+.listas>.cta{flex:none}
+.listas .vacio .cta{margin-top:14px;padding:0 22px}
+.cat-tit{font-size:19px;overflow-wrap:anywhere}
+/* hoja de altura fija: no salta al filtrar o al agregar y quitar ejercicios */
+.hoja.alta{height:calc(100dvh - max(24px,env(safe-area-inset-top)))}
+.hoja.alta .hoja-cuerpo>*{flex:none}
+.orden-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.orden-barra[hidden]{display:none}
+.orden-tx{flex:1 1 180px;color:var(--muted);font-size:14px;font-weight:600}
+.orden-tx:focus{outline:none}
+.orden-barra .ghost{flex:none;padding:0 14px}
+.orden-barra .ghost[hidden]{display:none}
+/* un ejercicio dentro de la lista: número, texto, subir/bajar y quitar */
+.paso{display:flex;align-items:center;gap:8px;min-height:104px;border:1px solid var(--line);border-radius:14px;padding:6px 4px 6px 12px}
+.paso-num{flex:none;min-width:1.4em;font-family:var(--font-display);font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.paso-mover{flex:none;display:flex;flex-direction:column;gap:2px}
+.paso-btn{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:var(--bg);display:grid;place-items:center;padding:0;transition:background-color .15s,transform .15s cubic-bezier(.22,1,.36,1)}
+.paso-btn svg{width:20px;height:20px}
+.paso-btn.quitar{background:none;color:var(--muted)}
+.paso-btn:disabled{opacity:.3;cursor:default}
+.paso-btn:active:not(:disabled){transform:scale(.94)}
+/* selector de ejercicios: la fila entera agrega o quita */
+.marca{flex:none;width:32px;height:32px;border-radius:99px;border:1px solid var(--line);color:var(--muted);display:grid;place-items:center}
+.marca svg{width:18px;height:18px}
+.fila.elegible[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent}
+.fila.elegible[aria-pressed="true"] .marca{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.fila.elegible[aria-pressed="true"] .fila-meta{color:var(--ink)}
+@media (hover:hover){.fila.elegible[aria-pressed="true"]:hover{background:var(--accent-soft)}.paso-btn.quitar:hover{background:var(--peligro-bg);color:var(--peligro)}.paso-btn:not(.quitar):hover:not(:disabled){background:var(--accent-soft)}}
 /* teléfonos estrechos (320 px): el calendario se ajusta sin cambiar su diseño */
 @media (max-width:359px){.cal{padding:10px 8px}.dow,.week-grid{gap:4px}.day .tag{font-size:10px;letter-spacing:0}}
 @media (hover:hover){.menu a:hover:not([aria-current="page"]) .pill{background:var(--bg)}.hbtn:hover{background:var(--bg)}}

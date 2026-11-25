@@ -18,7 +18,7 @@ initPlan(almacen);
    `catalogo: true` hace que la vista espere al catálogo y muestre el error con "Reintentar" si no carga. */
 var VISTAS={
   hoy:{titulo:"Hoy",catalogo:true,cargar:null,pronto:"Aquí verás qué lista te toca hoy, con los ejercicios ordenados y listos para empezar.",alPlan:true},
-  listas:{titulo:"Listas",catalogo:true,cargar:null,pronto:"Aquí crearás tus listas de ejercicios, con su categoría y lugar."},
+  listas:{titulo:"Listas",catalogo:true,cargar:function(){return import("./vistas/listas.js");},pronto:"Aquí crearás tus listas de ejercicios, con su categoría y lugar."},
   biblioteca:{titulo:"Biblioteca",catalogo:true,cargar:function(){return import("./vistas/biblioteca.js");},pronto:"Aquí podrás buscar y filtrar los ejercicios de casa y gimnasio, y crear los tuyos."},
   plan:{titulo:"Plan de 4 semanas"},
   ajustes:{titulo:"Ajustes",catalogo:false,cargar:null,pronto:"Aquí podrás exportar, importar y borrar tus datos."}
@@ -128,7 +128,7 @@ cargarCatalogo();
 /* ---------- actualizar ---------- */
 var toastEl=document.getElementById("toast"),toastT;
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true;},3500);}
-var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","data/ejercicios.json"];
+var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","data/ejercicios.json"];
 var refreshBtn=document.getElementById("refreshBtn");
 refreshBtn.addEventListener("click",function(){
   if(refreshBtn.classList.contains("busy"))return;

@@ -25,6 +25,7 @@ var FILES = [
   "./js/rutas.js",
   "./js/vistas/ui.js",
   "./js/vistas/biblioteca.js",
+  "./js/vistas/listas.js",
   "./data/ejercicios.json"
 ];
 

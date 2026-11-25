@@ -140,53 +140,80 @@ export function nListas(n) { return n + (n === 1 ? " lista" : " listas"); }
 /* el filtro se recuerda mientras la app siga abierta */
 const filtro = { texto: "", grupo: null, lugar: null, equipo: null };
 
-function ordenar(xs) { return xs.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es")); }
-function metaDe(e) {
+export function ordenar(xs) { return xs.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es")); }
+export function metaDe(e) {
   return [GRUPO_TX[grupoDe(e.musculos && e.musculos.principal)] || tx(MUSCULO_TX, e.musculos && e.musculos.principal), LUGAR_TX[e.lugar] || e.lugar, e.dosis].filter(Boolean).join(" · ");
 }
 function mayuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-function insigniaPropio() { return el("span", { class: "insignia", text: "Propio" }); }
+export function insigniaPropio() { return el("span", { class: "insignia", text: "Propio" }); }
+
+/* equipos distintos que aparecen en los ejercicios, en orden alfabético */
+function equiposDe(ejercicios) {
+  return unicos(ejercicios.flatMap((e) => Array.isArray(e.equipo) ? e.equipo : [])).filter((x) => typeof x === "string" && x.trim()).sort((a, b) => a.localeCompare(b, "es"));
+}
+
+/* Controles de búsqueda y filtros (Biblioteca y el selector de ejercicios de Listas).
+   `filtro` es el objeto que recibe `filtrar`; los controles lo mutan y llaman a alCambiar().
+   prefijo: para ids y nombres únicos; la lista de resultados debe tener id prefijo + "-res".
+   Devuelve { nodo, pintarEquipo() (tras cambiar los ejercicios), reiniciar() (quita los filtros sin avisar) }. */
+export function crearFiltros({ filtro, prefijo, ejercicios, alCambiar }) {
+  const buscador = el("input", {
+    type: "search", id: prefijo + "-buscar", class: "buscar-in", placeholder: "Buscar por nombre", autocomplete: "off", enterkeyhint: "search",
+    "aria-controls": prefijo + "-res", value: filtro.texto,
+    oninput: () => { filtro.texto = buscador.value; alCambiar(); }
+  });
+  buscador.addEventListener("keydown", (e) => { if (e.key === "Enter") buscador.blur(); });
+  const lugares = grupoOpciones({
+    leyenda: "Lugar", nombre: prefijo + "-lugar", oculta: true, clase: "segmento",
+    opciones: [{ valor: "", texto: "Todos" }, { valor: "casa", texto: "Casa" }, { valor: "gimnasio", texto: "Gimnasio" }],
+    marcados: [filtro.lugar || ""],
+    alCambiar: (e) => { filtro.lugar = e.target.value || null; alCambiar(); }
+  });
+  const grupos = grupoOpciones({
+    leyenda: "Músculo", nombre: prefijo + "-grupo", oculta: true, clase: "chips desliza",
+    opciones: [{ valor: "", texto: "Todos" }, ...GRUPOS.map((g) => ({ valor: g, texto: GRUPO_TX[g] || g }))],
+    marcados: [filtro.grupo || ""],
+    alCambiar: (e) => { filtro.grupo = e.target.value || null; alCambiar(); }
+  });
+  let equipoSel;
+  function pintarEquipo() {
+    const lista = equiposDe(ejercicios());
+    if (filtro.equipo && filtro.equipo !== SIN_EQUIPO && !lista.includes(filtro.equipo)) filtro.equipo = null;
+    const nuevo = selector({
+      etiqueta: "Equipo", id: prefijo + "-equipo", oculta: true,
+      opciones: [{ valor: "", texto: "Cualquier equipo" }, { valor: SIN_EQUIPO, texto: "Sin equipo" }, ...lista.map((q) => ({ valor: q, texto: mayuscula(q) }))],
+      valor: filtro.equipo || "",
+      alCambiar: (e) => { filtro.equipo = e.target.value || null; alCambiar(); }
+    });
+    if (equipoSel) equipoSel.replaceWith(nuevo);
+    equipoSel = nuevo;
+  }
+  pintarEquipo();
+  const nodo = el("div", { class: "filtros", role: "search", "aria-label": "Buscar y filtrar ejercicios" },
+    el("label", { class: "buscar" },
+      el("span", { class: "solo-lector", text: "Buscar ejercicio" }),
+      el("span", { class: "buscar-ico", html: ICONO.buscar }),
+      buscador),
+    lugares, grupos, equipoSel);
+  function reiniciar() {
+    filtro.texto = ""; filtro.grupo = null; filtro.lugar = null; filtro.equipo = null;
+    buscador.value = "";
+    lugares.querySelector('input[value=""]').checked = true;
+    grupos.querySelector('input[value=""]').checked = true;
+    equipoSel.querySelector("select").value = "";
+  }
+  return { nodo, pintarEquipo, reiniciar };
+}
 
 export function montar(contenedor, ctx) {
   const { almacen } = ctx;
   const estado = almacen.estado;
   let hojaAbierta = null;
   const todos = () => [...ctx.indice.values()];
-  const equipos = () => unicos(todos().flatMap((e) => Array.isArray(e.equipo) ? e.equipo : [])).filter((x) => typeof x === "string" && x.trim()).sort((a, b) => a.localeCompare(b, "es"));
+  const equipos = () => equiposDe(todos());
 
   /* --- controles --- */
-  const buscador = el("input", {
-    type: "search", id: "bib-buscar", class: "buscar-in", placeholder: "Buscar por nombre", autocomplete: "off", enterkeyhint: "search",
-    "aria-controls": "bib-res", value: filtro.texto,
-    oninput: () => { filtro.texto = buscador.value; pintarLista(); }
-  });
-  buscador.addEventListener("keydown", (e) => { if (e.key === "Enter") buscador.blur(); });
-  const lugares = grupoOpciones({
-    leyenda: "Lugar", nombre: "bib-lugar", oculta: true, clase: "segmento",
-    opciones: [{ valor: "", texto: "Todos" }, { valor: "casa", texto: "Casa" }, { valor: "gimnasio", texto: "Gimnasio" }],
-    marcados: [filtro.lugar || ""],
-    alCambiar: (e) => { filtro.lugar = e.target.value || null; pintarLista(); }
-  });
-  const grupos = grupoOpciones({
-    leyenda: "Músculo", nombre: "bib-grupo", oculta: true, clase: "chips desliza",
-    opciones: [{ valor: "", texto: "Todos" }, ...GRUPOS.map((g) => ({ valor: g, texto: GRUPO_TX[g] || g }))],
-    marcados: [filtro.grupo || ""],
-    alCambiar: (e) => { filtro.grupo = e.target.value || null; pintarLista(); }
-  });
-  let equipoSel;
-  function pintarEquipo() {
-    const lista = equipos();
-    if (filtro.equipo && filtro.equipo !== SIN_EQUIPO && !lista.includes(filtro.equipo)) filtro.equipo = null;
-    const nuevo = selector({
-      etiqueta: "Equipo", id: "bib-equipo", oculta: true,
-      opciones: [{ valor: "", texto: "Cualquier equipo" }, { valor: SIN_EQUIPO, texto: "Sin equipo" }, ...lista.map((q) => ({ valor: q, texto: mayuscula(q) }))],
-      valor: filtro.equipo || "",
-      alCambiar: (e) => { filtro.equipo = e.target.value || null; pintarLista(); }
-    });
-    if (equipoSel) equipoSel.replaceWith(nuevo);
-    equipoSel = nuevo;
-  }
-  pintarEquipo();
+  const controles = crearFiltros({ filtro, prefijo: "bib", ejercicios: todos, alCambiar: () => pintarLista() });
 
   const cuenta = el("p", { class: "resumen-tx", role: "status", "aria-live": "polite" });
   const nuevoBtn = el("button", { type: "button", class: "ghost con-ico", onclick: () => abrirFormulario(null) },
@@ -198,21 +225,12 @@ export function montar(contenedor, ctx) {
     el("button", { type: "button", class: "ghost", text: "Quitar filtros", onclick: quitarFiltros }));
 
   contenedor.append(
-    el("div", { class: "filtros", role: "search", "aria-label": "Buscar y filtrar ejercicios" },
-      el("label", { class: "buscar" },
-        el("span", { class: "solo-lector", text: "Buscar ejercicio" }),
-        el("span", { class: "buscar-ico", html: ICONO.buscar }),
-        buscador),
-      lugares, grupos, equipoSel),
+    controles.nodo,
     el("div", { class: "resumen" }, cuenta, nuevoBtn),
     resultados, sinResultados);
 
   function quitarFiltros() {
-    filtro.texto = ""; filtro.grupo = null; filtro.lugar = null; filtro.equipo = null;
-    buscador.value = "";
-    lugares.querySelector('input[value=""]').checked = true;
-    grupos.querySelector('input[value=""]').checked = true;
-    equipoSel.querySelector("select").value = "";
+    controles.reiniciar();
     pintarLista();
     enfocarTitulo();
   }
@@ -237,7 +255,7 @@ export function montar(contenedor, ctx) {
   }
   pintarLista();
 
-  function refrescar() { ctx.actualizarIndice(); pintarEquipo(); pintarLista(); }
+  function refrescar() { ctx.actualizarIndice(); controles.pintarEquipo(); pintarLista(); }
 
   /* --- ficha de un ejercicio --- */
   function hoja(titulo, enfocar) {
