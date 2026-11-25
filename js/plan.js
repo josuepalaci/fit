@@ -1,5 +1,6 @@
 import { ART } from "./arte.js";
 import { iso, parseIso, mondayOf } from "./fechas.js";
+import { crearAlmacen } from "./estado.js";
 
 export function initPlan(){
 "use strict";
@@ -138,18 +139,13 @@ function plan(i){
 }
 
 /* ---------- estado ---------- */
-var KEY="rutina4sem.v1";
 var storeOK=true;
-function load(){
-  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"){o.days=o.days||{};o.notes=o.notes||{};o.weeks=Math.max(4,Math.min(52,+o.weeks||4));if(!LEVELS[o.level])o.level="principiante";if(typeof o.alert!=="boolean")o.alert=true;if(!parseIso(o.start))o.start=iso(mondayOf(new Date()));return o;}}}
-  catch(e){storeOK=false;}
-  return {start:iso(mondayOf(new Date())),days:{},notes:{},weeks:4,level:"principiante",alert:true};
-}
+var almacen=crearAlmacen((function(){try{return localStorage;}catch(e){return {getItem:function(){throw e;},setItem:function(){throw e;}};}})(),iso(mondayOf(new Date())));
+var state=almacen.estado;
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(state));storeOK=true;}catch(e){storeOK=false;}
+  storeOK=almacen.guardar();
   document.getElementById("storeMsg").textContent=storeOK?"El avance se guarda solo en este navegador y en este dispositivo.":"Este navegador no permite guardar. El avance se perderá al cerrar la página.";
 }
-var state=load();
 function total(){return state.weeks*7;}
 function day(i){return state.days[i]||(state.days[i]={});}
 function dateOf(i){var d=parseIso(state.start);d.setDate(d.getDate()+i);return d;}

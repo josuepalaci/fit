@@ -5,7 +5,7 @@ initPlan();
 /* ---------- actualizar ---------- */
 var toastEl=document.getElementById("toast"),toastT;
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true;},3500);}
-var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","js/app.js","js/plan.js","js/arte.js","js/fechas.js"];
+var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js"];
 var refreshBtn=document.getElementById("refreshBtn");
 refreshBtn.addEventListener("click",function(){
   if(refreshBtn.classList.contains("busy"))return;

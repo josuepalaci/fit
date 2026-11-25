@@ -14,7 +14,8 @@ var FILES = [
   "./js/app.js",
   "./js/plan.js",
   "./js/arte.js",
-  "./js/fechas.js"
+  "./js/fechas.js",
+  "./js/estado.js"
 ];
 
 self.addEventListener("install", function (e) {
