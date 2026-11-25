@@ -60,6 +60,19 @@ test("armarPropio produce un ejercicio que la importación acepta", () => {
   assert.equal(ed.arte, "silla");
 });
 
+test("armarPropio al editar conserva los campos desconocidos y el arte existente", () => {
+  const previo = { id: "u-x", nombre: "Viejo", musculos: { principal: "core", secundarios: [], detalle: "x" }, arte: "arte-de-otra-version", nota: "importada", extra: { a: 1 }, propio: true, dosis: "1×1" };
+  const ed = armarPropio({ ...datos, nombre: "Nuevo" }, new Set(), previo);
+  assert.equal(ed.id, "u-x");
+  assert.equal(ed.nombre, "Nuevo");
+  assert.equal(ed.dosis, "3×10");
+  assert.equal(ed.arte, "arte-de-otra-version");
+  assert.equal(ed.nota, "importada");
+  assert.deepEqual(ed.extra, { a: 1 });
+  assert.deepEqual(ed.musculos, { principal: "espalda", secundarios: ["biceps"], detalle: "x" });
+  assert.equal(previo.nombre, "Viejo");
+});
+
 test("revisarPropio exige nombre, dosis y una duración válida para medida tiempo", () => {
   assert.deepEqual(revisarPropio(datos), {});
   assert.ok(revisarPropio({ ...datos, nombre: " " }).nombre);

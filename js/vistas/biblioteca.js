@@ -72,7 +72,7 @@ export function revisarPropio(d) {
 }
 
 /* Ejercicio propio listo para guardar (y para sobrevivir a exportar e importar).
-   previo: el propio que se edita ({id, arte}) o, al duplicar, {arte} del original. */
+   previo: el propio que se edita (completo: se conservan sus campos) o, al duplicar, {arte} del original. */
 export function armarPropio(d, usados, previo) {
   const nombre = d.nombre.trim();
   const p = {
@@ -89,6 +89,13 @@ export function armarPropio(d, usados, previo) {
     instrucciones: typeof d.instrucciones === "string" ? d.instrucciones.trim() : "",
     propio: true
   };
+  /* al editar se parte del objeto guardado: no se pierde ningún campo que la app no conozca (p. ej. de una
+     importación) ni un arte que esta versión no tenga */
+  if (previo && previo.id) {
+    const copia = JSON.parse(JSON.stringify(previo));
+    if (copia.musculos && typeof copia.musculos === "object" && !Array.isArray(copia.musculos)) p.musculos = Object.assign(copia.musculos, p.musculos);
+    return Object.assign(copia, p);
+  }
   if (previo && typeof previo.arte === "string" && Object.hasOwn(ART, previo.arte)) p.arte = previo.arte;
   return p;
 }
@@ -493,7 +500,7 @@ export function montar(contenedor, ctx) {
       if (Object.keys(err).length) { mostrarErrores(err); return; }
       mostrarErrores({});
       const usados = new Set([...ctx.indice.keys(), ...ctx.catalogo.map((x) => x.id), ...estado.propios.map((x) => x.id)]);
-      const previo = editando ? { id: editando.id, arte: editando.arte } : duplicar && base ? { arte: base.arte } : null;
+      const previo = editando ? editando : duplicar && base ? { arte: base.arte } : null;
       const p = armarPropio(d, usados, previo);
       const i = estado.propios.findIndex((x) => x.id === p.id);
       if (i >= 0) estado.propios.splice(i, 1, p); else estado.propios.push(p);
