@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { exportar, validarArchivo, reemplazar, combinar } from "../js/importar.js";
 
-const prop = (id, nombre) => ({ id, nombre: nombre || id, musculos: { principal: "pecho", secundarios: [] }, tipo: "fuerza", lugar: "casa", equipo: [], patron: "empuje", equivalentes: [], medida: "reps", dosis: "3x10", instrucciones: "x", propio: true });
+const prop = (id, nombre) => ({ id, nombre: nombre || id, musculos: { principal: "pecho", secundarios: [] }, tipo: "compuesto", lugar: "casa", equipo: [], patron: "empuje-horizontal", equivalentes: [], medida: "reps", dosis: "3x10", instrucciones: "x", propio: true });
 const lista = (id, ejercicios, extra) => Object.assign({ id, nombre: id, categoria: "Pecho", lugar: "casa", ejercicios, ordenAuto: true, creada: 1 }, extra || {});
 const ses = (fecha, listaId) => ({ fecha, listaId, categoria: "Pecho", lugar: "casa", hechos: [], origen: "lista" });
 const base = () => ({
@@ -112,4 +112,105 @@ test("no muta la entrada ni toca el plan", () => {
     assert.deepEqual(datos, dcopia);
     ["days", "notes", "weeks", "level", "start", "alert", "ajustes", "sesionActiva", "extra"].forEach(k => assert.deepEqual(r[k], copia[k]));
   }
+});
+
+const archivo = (cambios) => Object.assign({ app: "rutina", version: 1, listas: [], propios: [], historial: [] }, cambios);
+const rechaza = (cambios, patron) => {
+  const r = validarArchivo(archivo(cambios));
+  assert.equal(r.ok, false, JSON.stringify(cambios));
+  assert.match(r.error, patron);
+};
+
+test("validarArchivo rechaza el archivo entero si una entrada no es un objeto", () => {
+  for (const malo of [null, 1, "a", []]) {
+    rechaza({ listas: [lista("l", []), malo] }, /lista 2/);
+    rechaza({ propios: [malo] }, /ejercicio propio 1/);
+    rechaza({ historial: [malo] }, /historial/);
+  }
+});
+
+test("validarArchivo valida los campos de cada ejercicio propio", () => {
+  const malos = {
+    id: ["", 3], nombre: ["", null],
+    musculos: [null, [], { principal: "x", secundarios: [] }, { principal: "pecho" }, { principal: "pecho", secundarios: ["x"] }],
+    tipo: ["fuerza", undefined], lugar: ["parque"], patron: ["empuje"], medida: ["metros"],
+    equipo: ["x", [1]], equivalentes: [undefined, [null]], dosis: ["", " ", 3], instrucciones: [undefined, 2], arte: [4],
+  };
+  for (const [campo, valores] of Object.entries(malos)) {
+    for (const v of valores) rechaza({ propios: [Object.assign(prop("u-a"), { [campo]: v })] }, new RegExp("ejercicio propio 1.*" + campo));
+  }
+  const bueno = Object.assign(prop("u-a"), { arte: "x", instrucciones: "" });
+  assert.equal(validarArchivo(archivo({ propios: [bueno] })).ok, true);
+});
+
+test("validarArchivo valida los campos de cada lista", () => {
+  const malos = { id: ["", 1], nombre: [1], categoria: [null], lugar: ["parque"], ejercicios: ["abc", [1], undefined], ordenAuto: ["true"], creada: ["1", Infinity, NaN] };
+  for (const [campo, valores] of Object.entries(malos)) {
+    for (const v of valores) rechaza({ listas: [lista("l", [], { [campo]: v })] }, new RegExp("lista 1.*" + campo));
+  }
+  assert.equal(validarArchivo(archivo({ listas: [lista("l", [], { lugar: "ambos", nombre: "" })] })).ok, true);
+});
+
+test("validarArchivo valida los campos del historial", () => {
+  const malos = { fecha: ["abc", "2026-02-30", "2026-13-01", "2026-1-5", 20261101, ""], listaId: [3, undefined], categoria: [null], lugar: ["ambos"], hechos: ["x", [1]], origen: ["otro"] };
+  for (const [campo, valores] of Object.entries(malos)) {
+    for (const v of valores) rechaza({ historial: [Object.assign(ses("2026-11-01", "l"), { [campo]: v })] }, new RegExp("historial.*" + campo));
+  }
+  const bueno = Object.assign(ses("2028-02-29", null), { origen: "plan" });
+  assert.equal(validarArchivo(archivo({ historial: [bueno] })).ok, true);
+});
+
+const conEq = (id, nombre, equivalentes) => Object.assign(prop(id, nombre), { equivalentes });
+const dosVeces = (estado, datos) => {
+  assert.equal(validarArchivo(archivo(datos)).ok, true);
+  const uno = combinar(estado, datos, CAT);
+  const dos = combinar(uno, datos, CAT);
+  assert.deepEqual(dos.propios, uno.propios);
+  assert.deepEqual(dos.listas, uno.listas);
+  assert.deepEqual(dos.historial, uno.historial);
+  return uno;
+};
+
+test("combinar dos veces no cambia nada, con equivalentes a otro propio renombrado", () => {
+  const e = base();
+  e.propios.push(prop("u-remo", "Remo"));
+  const datos = {
+    propios: [conEq("u-a", "A", ["u-banca"]), prop("u-banca", "Otra"), conEq("u-remo", "Otro remo", [])],
+    listas: [lista("l1", ["u-banca", "u-a", "u-remo"])],
+    historial: [ses("2026-11-05", "l1")],
+  };
+  const r = dosVeces(e, datos);
+  assert.deepEqual(r.propios.find(p => p.id === "u-a").equivalentes, ["u-banca-2"]);
+  assert.equal(r.propios.length, 5);
+  assert.equal(r.listas.length, 2);
+  assert.equal(r.historial.length, 2);
+});
+
+test("combinar dos veces con equivalentes mutuos y renombrados", () => {
+  const e = base();
+  e.propios.push(prop("u-remo", "Remo"));
+  const datos = { propios: [conEq("u-banca", "B2", ["u-remo"]), conEq("u-remo", "R2", ["u-banca"])], listas: [], historial: [] };
+  const r = dosVeces(e, datos);
+  assert.equal(r.propios.length, 4);
+  assert.deepEqual(r.propios.find(p => p.id === "u-banca-2").equivalentes, ["u-remo-2"]);
+});
+
+test("combinar renombra un propio igual cuyo equivalente cambió, y es estable", () => {
+  const e = base();
+  e.propios = [conEq("u-a", "A", ["u-banca"]), prop("u-banca", "Banca")];
+  const datos = { propios: [conEq("u-a", "A", ["u-banca"]), prop("u-banca", "Otra")], listas: [], historial: [] };
+  const r = dosVeces(e, datos);
+  assert.deepEqual(r.propios.find(p => p.id === "u-a-2").equivalentes, ["u-banca-2"]);
+  assert.deepEqual(r.propios.find(p => p.id === "u-a").equivalentes, ["u-banca"]);
+});
+
+test("combinar dos veces con id de catálogo e ids repetidos en el archivo", () => {
+  const datos = {
+    propios: [prop("flexiones", "F"), prop("u-banca", "Uno"), prop("u-banca", "Dos"), prop("u-banca", "Dos")],
+    listas: [lista("l1", ["flexiones"]), lista("l1", ["u-banca"])],
+    historial: [ses("2026-11-05", "l1")],
+  };
+  const r = dosVeces(base(), datos);
+  assert.equal(r.propios.length, 4);
+  assert.equal(r.listas.length, 3);
 });
