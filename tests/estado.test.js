@@ -47,3 +47,13 @@ test("almacen: JSON roto abre con defectos y guardar/reabrir conserva datos", ()
   assert.ok(CLAVE in mem);
   assert.deepEqual(crearAlmacen(st, D).estado, a.estado);
 });
+
+test("ajustes: juntos se conserva, unidos se corrige", () => {
+  assert.equal(normalizarEstado({ ajustes: { planYListas: "juntos" } }, D).ajustes.planYListas, "juntos");
+  assert.equal(normalizarEstado({ ajustes: { planYListas: "unidos" } }, D).ajustes.planYListas, "separados");
+});
+
+test("ajustes: lugar solo casa o gimnasio", () => {
+  assert.equal(normalizarEstado({ ajustes: { lugar: "playa" } }, D).ajustes.lugar, "casa");
+  assert.equal(normalizarEstado({ ajustes: { lugar: "gimnasio" } }, D).ajustes.lugar, "gimnasio");
+});

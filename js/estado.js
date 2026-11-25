@@ -23,8 +23,8 @@ export function normalizarEstado(raw, inicioPorDefecto) {
   if (o.sesionActiva === undefined || (o.sesionActiva !== null && typeof o.sesionActiva !== "object")) o.sesionActiva = null;
   const aj = objeto(o.ajustes);
   o.ajustes = Object.assign({}, aj, {
-    planYListas: aj.planYListas === "separados" || aj.planYListas === "unidos" ? aj.planYListas : AJUSTES.planYListas,
-    lugar: typeof aj.lugar === "string" && aj.lugar ? aj.lugar : AJUSTES.lugar
+    planYListas: aj.planYListas === "separados" || aj.planYListas === "juntos" ? aj.planYListas : AJUSTES.planYListas,
+    lugar: aj.lugar === "casa" || aj.lugar === "gimnasio" ? aj.lugar : AJUSTES.lugar
   });
   return o;
 }
