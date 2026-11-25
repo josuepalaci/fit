@@ -17,7 +17,8 @@ var FILES = [
   "./js/fechas.js",
   "./js/estado.js",
   "./js/temporizador.js",
-  "./js/catalogo.js"
+  "./js/catalogo.js",
+  "./js/ordenador.js"
 ];
 
 self.addEventListener("install", function (e) {
