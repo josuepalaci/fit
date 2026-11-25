@@ -2,6 +2,16 @@ import { ART } from "./arte.js";
 import { iso, parseIso, mondayOf } from "./fechas.js";
 import { segundosDe, abrirTemporizador } from "./temporizador.js";
 
+/* Tipo de cada día del plan (sin DOM ni estado). Debe coincidir con el "type" que devuelve plan(i) más abajo. */
+export function tipoDePlan(i){
+  var d=i%7,w=Math.floor(i/7);
+  if(d===0||d===3)return "fuerza";
+  if(d===1||d===4)return "camina";
+  if(d===2)return "movil";
+  if(d===5)return w>=2?"camina":"movil";
+  return "descanso";
+}
+
 export function initPlan(almacen){
 "use strict";
 
