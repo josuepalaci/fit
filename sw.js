@@ -1,6 +1,6 @@
 /* Service worker: guarda todo al instalar y sirve desde caché, así funciona sin internet.
    Al cambiar cualquier archivo, sube el número de VERSION para que los teléfonos se actualicen. */
-var VERSION = "rutina-v7";
+var VERSION = "rutina-v8";
 var FILES = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ var FILES = [
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
   "./icons/favicon-32.png",
+  "./icons/icon.svg",
   "./js/app.js",
   "./js/plan.js",
   "./js/arte.js",
@@ -27,6 +28,7 @@ var FILES = [
   "./js/vistas/biblioteca.js",
   "./js/vistas/listas.js",
   "./js/vistas/hoy.js",
+  "./js/vistas/ajustes.js",
   "./data/ejercicios.json"
 ];
 
@@ -44,6 +46,9 @@ self.addEventListener("activate", function (e) {
 
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  /* El botón de actualizar pide con cache:"reload" para comprobar que hay conexión antes de borrar la copia:
+     eso va directo a la red, nunca a la caché. */
+  if (e.request.cache === "reload") return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;

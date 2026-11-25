@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rutina en casa · Plan de 4 semanas</title>
-<meta name="description" content="Plan de ejercicio en casa para 4 semanas, con niveles, cronómetro y seguimiento de tu avance. Funciona sin internet.">
+<title>Rutina en casa · Listas, biblioteca y plan</title>
+<meta name="description" content="Arma tus listas de ejercicios con una biblioteca para casa y gimnasio, o sigue el plan de 4 semanas. Con cronómetro y seguimiento. Funciona sin internet.">
 <link rel="canonical" href="https://josuepalaci.github.io/fit/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
 <meta property="og:site_name" content="Rutina en casa">
-<meta property="og:title" content="Rutina en casa · Plan de 4 semanas">
-<meta property="og:description" content="Fuerza, caminata y movilidad para hacer en casa, con niveles, cronómetro y seguimiento. Funciona sin internet.">
+<meta property="og:title" content="Rutina en casa · Listas, biblioteca y plan">
+<meta property="og:description" content="Listas propias, biblioteca de ejercicios para casa y gimnasio y plan de 4 semanas, con cronómetro y seguimiento. Funciona sin internet.">
 <meta property="og:url" content="https://josuepalaci.github.io/fit/">
 <meta property="og:image" content="https://josuepalaci.github.io/fit/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Figura de una persona haciendo ejercicio sobre fondo verde azulado, con el texto Rutina en casa">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Rutina en casa · Plan de 4 semanas">
-<meta name="twitter:description" content="Fuerza, caminata y movilidad para hacer en casa. Funciona sin internet.">
+<meta name="twitter:title" content="Rutina en casa · Listas, biblioteca y plan">
+<meta name="twitter:description" content="Listas propias, biblioteca de ejercicios y plan de 4 semanas. Funciona sin internet.">
 <meta name="twitter:image" content="https://josuepalaci.github.io/fit/icons/og.png">
 <meta name="theme-color" content="#eef3f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c1a1f" media="(prefers-color-scheme: dark)">
@@ -412,6 +412,26 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .fila.elegible[aria-pressed="true"] .marca{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .fila.elegible[aria-pressed="true"] .fila-meta{color:var(--ink)}
 @media (hover:hover){.fila.elegible[aria-pressed="true"]:hover{background:var(--accent-soft)}.paso-btn.quitar:hover{background:var(--peligro-bg);color:var(--peligro)}.paso-btn:not(.quitar):hover:not(:disabled){background:var(--accent-soft)}}
+/* ===== Ajustes ===== */
+.ajustes{display:flex;flex-direction:column;gap:28px}
+.aj-panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.aj-panel .segmento .grupo-op-in{background:var(--bg)}
+.aj-panel .ghost,.aj-panel .cta{flex:none}
+.aj-tx{font-size:15px;text-wrap:pretty}
+.aj-zona,.aj-revision,.aj-resultado{display:flex;flex-direction:column;gap:10px}
+.aj-zona:empty{display:none}
+.aj-revision,.aj-resultado{border-top:1px solid var(--line);padding-top:14px}
+.aj-res-tit{font-family:var(--font-display);font-weight:800;font-size:19px;line-height:1.15;overflow-wrap:anywhere}
+.aj-res-tit:focus{outline:none}
+.aj-archivo{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.aj-cuenta{font-weight:700;font-variant-numeric:tabular-nums}
+.aj-resultado.mal{border:0;background:var(--peligro-bg);border-radius:12px;padding:12px 14px;gap:6px;overflow-wrap:anywhere}
+.aj-resultado.mal .aj-res-tit{color:var(--peligro)}
+.aj-borrar{display:flex;flex-direction:column;gap:10px}
+.aj-borrar+.aj-borrar{border-top:1px solid var(--line);padding-top:14px}
+.aj-borrar .ghost{height:auto;min-height:46px;padding:10px 14px;line-height:1.25}
+.aj-borrar .ghost.armado,.aj-borrar .ghost.armado:hover{background:var(--peligro);border-color:var(--peligro);color:var(--surface)}
+.aj-panel button:disabled{opacity:.45;cursor:default}
 /* ===== Hoy y sesión guiada ===== */
 /* las listas usan el acento como color de tipo, igual que el plan usa fuerza/camina/movilidad */
 .t-lista{--tc:var(--accent);--tbg:var(--accent-soft);--tx:color-mix(in srgb,var(--accent) 72%,var(--ink))}

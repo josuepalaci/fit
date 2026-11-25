@@ -12,6 +12,13 @@ export function tipoDePlan(i){
   return "descanso";
 }
 
+/* "Borrar avance del plan": días, notas y semanas extra. No toca nivel, fecha de inicio ni las listas. */
+export function borrarAvance(estado){estado.days={};estado.notes={};estado.weeks=4;}
+
+/* La vista del plan se monta una sola vez: quien cambie sus datos desde otra pantalla llama a esto. */
+var repintar=null;
+export function refrescarPlan(){if(repintar)repintar();}
+
 export function initPlan(almacen){
 "use strict";
 
@@ -328,8 +335,9 @@ var resetBtn=document.getElementById("resetBtn"),armed=false,armT;
 resetBtn.addEventListener("click",function(){
   if(!armed){armed=true;resetBtn.textContent="¿Seguro? Toca otra vez para borrar";armT=setTimeout(function(){armed=false;resetBtn.textContent="Borrar todo el avance";},4000);return;}
   clearTimeout(armT);armed=false;resetBtn.textContent="Borrar todo el avance";
-  state.days={};state.notes={};state.weeks=4;sel=firstPending();page=0;save();renderCal();renderSheet();
+  borrarAvance(state);save();repintar();
 });
+repintar=function(){sel=firstPending();page=0;renderCal();renderSheet();renderLevel();};
 
 renderCal();renderSheet();renderLevel();save();
 }

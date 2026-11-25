@@ -13,15 +13,16 @@ initPlan(almacen);
    Contrato de cada módulo de js/vistas/*.js:
      export function montar(contenedor, ctx) { ...; return function limpiar(){...}; }
    `contenedor` es un elemento nuevo dentro de .vista-cuerpo, creado en cada montaje y retirado al salir.
-   ctx = { almacen, indice, catalogo, ir(ruta), hoy(), abrirTemporizador, actualizarIndice(), estadoCatalogo }
+   ctx = { almacen, indice, catalogo, ir(ruta), hoy(), abrirTemporizador, actualizarIndice(), estadoCatalogo, recargarCatalogo() }
    Para conectar una vista nueva basta con poner `cargar: function(){return import("./vistas/x.js");}`.
    `catalogo: true` hace que la vista espere al catálogo y muestre el error con "Reintentar" si no carga. */
 var VISTAS={
-  hoy:{titulo:"Hoy",catalogo:true,cargar:function(){return import("./vistas/hoy.js");},pronto:"Aquí verás qué lista te toca hoy, con los ejercicios ordenados y listos para empezar.",alPlan:true},
-  listas:{titulo:"Listas",catalogo:true,cargar:function(){return import("./vistas/listas.js");},pronto:"Aquí crearás tus listas de ejercicios, con su categoría y lugar."},
-  biblioteca:{titulo:"Biblioteca",catalogo:true,cargar:function(){return import("./vistas/biblioteca.js");},pronto:"Aquí podrás buscar y filtrar los ejercicios de casa y gimnasio, y crear los tuyos."},
+  hoy:{titulo:"Hoy",catalogo:true,cargar:function(){return import("./vistas/hoy.js");}},
+  listas:{titulo:"Listas",catalogo:true,cargar:function(){return import("./vistas/listas.js");}},
+  biblioteca:{titulo:"Biblioteca",catalogo:true,cargar:function(){return import("./vistas/biblioteca.js");}},
   plan:{titulo:"Plan de 4 semanas"},
-  ajustes:{titulo:"Ajustes",catalogo:false,cargar:null,pronto:"Aquí podrás exportar, importar y borrar tus datos."}
+  /* Ajustes abre aunque no haya catálogo (exportar y borrar), pero se repinta cuando llega: importar lo necesita */
+  ajustes:{titulo:"Ajustes",catalogo:false,usaCatalogo:true,cargar:function(){return import("./vistas/ajustes.js");}}
 };
 
 /* ---------- catálogo ---------- */
@@ -42,7 +43,7 @@ function cargarCatalogo(){
     .catch(function(){cat.estado="error";})
     .then(function(){
       actualizarIndice();
-      if(actual&&VISTAS[actual].catalogo){desmontar();pintar(actual);}
+      if(actual&&(VISTAS[actual].catalogo||VISTAS[actual].usaCatalogo)){desmontar();pintar(actual);}
     });
 }
 
@@ -59,7 +60,8 @@ function contexto(){
     ir:function(ruta){var h=hashDe(ruta);if(location.hash===h){cerrarTemporizador();desmontar();pintar(actual);}else location.hash=h;},
     hoy:function(){return iso(new Date());},
     abrirTemporizador:abrirTemporizador,
-    actualizarIndice:actualizarIndice
+    actualizarIndice:actualizarIndice,
+    recargarCatalogo:cargarCatalogo
   };
 }
 function desmontar(){
@@ -67,12 +69,6 @@ function desmontar(){
   if(limpiar){try{limpiar();}catch(e){console.error(e);}}
   limpiar=null;
   if(actual&&actual!=="plan"){var c=seccion(actual).querySelector(".vista-cuerpo");if(c)c.innerHTML="";}
-}
-function icono(r){var a=document.querySelector('.menu a[data-ruta="'+r+'"] svg')||(r==="ajustes"&&gearBtn.querySelector("svg"));return a?a.outerHTML:"";}
-function estadoVacio(cuerpo,r){
-  var v=VISTAS[r];
-  cuerpo.innerHTML='<div class="vacio"><span class="vacio-ico">'+icono(r)+'</span><p class="vacio-tit">Próximamente</p><p class="vacio-tx">'+v.pronto+'</p>'+
-    (v.alPlan?'<a class="ghost enlace" href="#/plan">Ir al plan de 4 semanas</a>':"")+'</div>';
 }
 function estadoError(cuerpo,r,msg){
   cuerpo.innerHTML='<div class="aviso" role="alert"><p class="aviso-tit">'+msg+'</p><p class="aviso-tx">Revisa tu conexión e inténtalo de nuevo. El plan de 4 semanas sigue disponible sin esto.</p><button type="button" class="ghost" data-reintentar>Reintentar</button></div>';
@@ -89,7 +85,6 @@ function pintar(r){
   var caja=seccion(r).querySelector(".vista-cuerpo");caja.innerHTML="";caja.appendChild(cuerpo);
   if(v.catalogo&&cat.estado==="cargando"){estadoCargando(cuerpo);return;}
   if(v.catalogo&&cat.estado==="error"){estadoError(cuerpo,r,"No se pudo cargar la biblioteca de ejercicios.");return;}
-  if(!v.cargar){estadoVacio(cuerpo,r);return;}
   v.cargar().then(function(m){
     if(t!==turno)return;
     var fin=m.montar(cuerpo,contexto());
@@ -128,7 +123,7 @@ cargarCatalogo();
 /* ---------- actualizar ---------- */
 var toastEl=document.getElementById("toast"),toastT;
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true;},3500);}
-var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","js/vistas/hoy.js","data/ejercicios.json"];
+var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","icons/icon.svg","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","js/vistas/hoy.js","js/vistas/ajustes.js","data/ejercicios.json"];
 var refreshBtn=document.getElementById("refreshBtn");
 refreshBtn.addEventListener("click",function(){
   if(refreshBtn.classList.contains("busy"))return;

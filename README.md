@@ -1,18 +1,20 @@
-# Rutina en casa · Plan de 4 semanas
+# Rutina en casa
 
-App web para seguir un plan de ejercicio en casa. Se instala en el teléfono como una app y **funciona sin internet**. No necesita servidor, cuentas ni compilación: es HTML, CSS y JavaScript puro.
+App web de ejercicio personal: arma tus listas con una biblioteca de ejercicios para casa y gimnasio, o sigue el plan de 4 semanas. Se instala en el teléfono como una app y **funciona sin internet**. No necesita cuentas, servidor propio ni compilación: es HTML, CSS y JavaScript puro, sin dependencias.
 
 **En línea:** https://josuepalaci.github.io/fit/
 
 ## Qué hace
 
-- Calendario de 4 semanas (se puede continuar con 4 más, hasta 52), que se ve en bloques de 4 semanas con flechas para moverse entre ellos.
-- Cada día tiene su ficha: fuerza A y B, caminata, movilidad o descanso, con calentamiento y ejercicios que se marcan uno a uno.
-- Tres niveles: **Principiante, Intermedio y Experto**. Cambian los ejercicios, las vueltas, la caminata y el esfuerzo objetivo. La app sugiere subir o bajar de nivel según el esfuerzo que registras.
-- Cronómetro con cuenta regresiva para los ejercicios de tiempo, con sonido y vibración opcionales.
-- Versión mínima de 5 minutos para días de poca energía.
-- Notas semanales, progreso global y modo claro/oscuro automático.
-- Botón de actualizar (arriba a la derecha) para descargar la última versión cuando hay internet.
+La app tiene cuatro secciones en el menú inferior y una de ajustes (el engrane).
+
+- **Hoy:** recomienda la lista cuya categoría llevas más tiempo sin hacer y dice por qué. Eliges dónde estás (casa o gimnasio) y, si hace falta, cada ejercicio se cambia por su equivalente. La sesión guiada permite marcar ejercicios, usar el cronómetro y retomarla si cierras la app.
+- **Listas:** tus listas, con categoría y lugar. El orden es automático (movilidad, compuestos, aislamiento, core, cardio) o el que tú pongas.
+- **Biblioteca:** más de 140 ejercicios en español con búsqueda y filtros por músculo, lugar y equipo. Puedes crear, editar, duplicar y borrar ejercicios propios.
+- **Plan de 4 semanas:** calendario (ampliable hasta 52 semanas), fuerza A y B, caminata, movilidad y descanso; niveles Principiante, Intermedio y Experto; versión mínima de 5 minutos y notas semanales.
+- **Ajustes:** decidir si el plan y las listas van separados (por defecto) o juntos (los días hechos del plan cuentan en Hoy), exportar e importar un respaldo y borrar datos.
+
+También: cronómetro con sonido y vibración opcionales, modo claro y oscuro automático y botón para actualizar la app.
 
 ## Instalarla en el teléfono
 
@@ -23,35 +25,85 @@ App web para seguir un plan de ejercicio en casa. Se instala en el teléfono com
 
 ## Tus datos
 
-El avance, el nivel y las notas se guardan en el `localStorage` del navegador, solo en ese dispositivo. No se envían a ningún lado ni se comparten entre dispositivos. Borrar los datos del sitio en el navegador también borra el avance.
+Todo se guarda en el `localStorage` del navegador (clave `rutina4sem.v1`), solo en ese dispositivo. No se envía a ningún lado. Borrar los datos del sitio en el navegador también los borra.
 
+- **Respaldo:** Ajustes › Exportar respaldo descarga `rutina-respaldo-AAAA-MM-DD.json` con tus listas, ejercicios propios e historial. **No incluye** el avance del plan de 4 semanas.
+- **Importar:** permite *Combinar* (agrega sin duplicar) o *Reemplazar* (quedan solo los datos del archivo). Un archivo inválido no cambia nada.
 - La vibración funciona en Android; iPhone no permite vibrar desde páginas web.
 - El sonido en iPhone no suena si el interruptor lateral está en silencio.
 
 ## Estructura
 
 ```
-index.html            App completa (HTML, CSS y JS en un solo archivo)
-sw.js                 Service worker: guarda los archivos para uso sin internet
-manifest.webmanifest  Datos de instalación (nombre, iconos, colores)
-fonts/                Fuentes locales (Bricolage Grotesque y Figtree)
-icons/                Iconos de la app, favicon e imagen para compartir
+index.html              Estructura y estilos; carga js/app.js
+js/app.js               Arranque, rutas, catálogo y botón de actualizar
+js/vistas/              Pantallas: hoy, listas, biblioteca, ajustes y piezas comunes (ui.js)
+js/plan.js              Plan de 4 semanas
+js/estado.js            Lectura y guardado de los datos
+js/catalogo.js          Vocabularios y validación de ejercicios
+js/ordenador.js         Orden de los ejercicios de una lista
+js/adaptar.js           Equivalentes entre casa y gimnasio
+js/recomendar.js        Qué lista toca
+js/importar.js          Exportar, validar e importar respaldos
+js/temporizador.js      Cronómetro
+js/arte.js, fechas.js, rutas.js   Ilustraciones, fechas y rutas
+data/ejercicios.json    Catálogo base de ejercicios
+sw.js                   Service worker: guarda los archivos para uso sin internet
+manifest.webmanifest    Datos de instalación (nombre, iconos, colores)
+fonts/, icons/          Fuentes locales e iconos
+scripts/                check-archivos.mjs: revisa que no falte ningún archivo sin conexión
+tests/                  Pruebas (Node, sin dependencias)
+docs/                   Diseño y planes
 ```
 
 ## Desarrollo
 
-No hay dependencias. Para probarla en local, sirve la carpeta con cualquier servidor estático (el service worker no funciona abriendo el archivo directamente):
+Sirve la carpeta con cualquier servidor estático. **No funciona abriendo `index.html` directamente** (`file://`): los módulos de JavaScript, el catálogo y el service worker necesitan `http`.
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Luego abre http://localhost:8000.
+Luego abre http://localhost:8000. El service worker sirve la copia guardada: mientras desarrollas, usa una ventana privada, desactívalo en las herramientas del navegador o pulsa el botón de actualizar.
+
+Pruebas (Node 20 o más reciente, sin instalar nada):
+
+```bash
+npm test
+node scripts/check-archivos.mjs
+```
+
+## Cómo agregar ejercicios al catálogo
+
+Añade un objeto a `ejercicios` en `data/ejercicios.json`:
+
+```json
+{"id": "sentadilla-sumo-mochila", "nombre": "Sentadilla sumo con mochila", "musculos": {"principal": "gluteo", "secundarios": ["cuadriceps"]}, "tipo": "compuesto", "lugar": "casa", "equipo": ["mochila"], "patron": "sentadilla", "equivalentes": ["sentadilla-goblet"], "medida": "reps", "dosis": "3×12", "instrucciones": "Texto corto de cómo hacerlo."}
+```
+
+Reglas (las comprueba `npm test`):
+
+- `id`: minúsculas, números y guiones; único, sin el prefijo `u-` (es de los ejercicios propios). No cambies un id ya publicado: las listas guardadas lo usan.
+- `musculos`, `tipo`, `lugar`, `medida` y `patron`: solo valores de las listas de `js/catalogo.js`.
+- `equivalentes`: obligatorio si `lugar` es `casa` o `gimnasio`. Deben existir, ser del otro lugar (o `ambos`) y tener el mismo `patron`.
+- `dosis`: no vacía. Con `medida: "tiempo"` debe llevar `s` o `min` (por ejemplo `3×30 s`) para poder cronometrarla.
+- `equipo`: lista vacía si no necesita nada. Para `casa` solo se permite `silla`, `toalla`, `mochila`, `colchoneta`, `botellas`, `bolsas con peso`, `escalón`, `mesa`, `banda elástica` y `mancuernas`; para `ambos`, solo `silla`, `toalla` y `colchoneta`. Esas listas están en `tests/catalogo-real.test.js`.
+- `arte` (opcional): una clave existente de `js/arte.js`; sin ella se muestra un icono genérico.
+
+Las pruebas también exigen un mínimo de ejercicios por lugar y por músculo. Después de editar el catálogo, sube `VERSION` en `sw.js`.
 
 ## Publicar cambios
 
-1. Haz los cambios y **sube el número de `VERSION` en `sw.js`** (por ejemplo `rutina-v7` a `rutina-v8`). Sin esto, los teléfonos que ya instalaron la app seguirán viendo la versión guardada.
-2. Haz commit y push a `main`:
+1. Haz los cambios y **sube el número de `VERSION` en `sw.js`** (por ejemplo `rutina-v8` a `rutina-v9`). Sin esto, los teléfonos que ya instalaron la app seguirán viendo la versión guardada.
+2. Si agregaste un archivo en `js/` o `data/`, súmalo a `FILES` en `sw.js` y a `APP_FILES` en `js/app.js`.
+3. Comprueba que todo pasa:
+
+   ```bash
+   npm test
+   node scripts/check-archivos.mjs
+   ```
+
+4. Haz commit y push a `main`:
 
    ```bash
    git add -A
@@ -59,8 +111,8 @@ Luego abre http://localhost:8000.
    git push origin main
    ```
 
-3. GitHub Pages publica solo (Settings › Pages › Deploy from a branch › `main` › `/ (root)`).
-4. En el teléfono, abre la app con internet; se actualiza sola, o usa el botón de actualizar.
+5. GitHub Pages publica solo (Settings › Pages › Deploy from a branch › `main` › `/ (root)`).
+6. En el teléfono, abre la app con internet; se actualiza sola, o usa el botón de actualizar.
 
 ## Aviso
 
