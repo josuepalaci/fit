@@ -23,6 +23,8 @@ var FILES = [
   "./js/recomendar.js",
   "./js/importar.js",
   "./js/rutas.js",
+  "./js/vistas/ui.js",
+  "./js/vistas/biblioteca.js",
   "./data/ejercicios.json"
 ];
 
