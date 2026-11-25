@@ -158,5 +158,5 @@ export function selector({ etiqueta, id, opciones, valor, alCambiar, oculta = fa
   sel.value = valor ?? "";
   return el("div", { class: "field" },
     el("label", { for: id, class: oculta ? "solo-lector" : null, text: etiqueta }),
-    el("span", { class: "sel" }, sel, el("span", { class: "sel-ico", html: ICONO.abajo })));
+    el("span", { class: "sel-caja" }, sel, el("span", { class: "sel-ico", html: ICONO.abajo })));
 }
