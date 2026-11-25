@@ -77,6 +77,9 @@ function enlazar(){
   document.addEventListener("visibilitychange",function(){if(!E.el.hidden&&document.visibilityState==="visible"){wake();tick();}});
 }
 
+/* Cierra el cronómetro si está abierto, sin llamar a alTerminar (p. ej. al cambiar de sección). */
+export function cerrarTemporizador(){if(E&&!E.el.hidden)cerrar();}
+
 export function abrirTemporizador(o){
   if(!E)enlazar();
   T.o=o;T.secs=o.segundos;T.opener=o.abridor||null;

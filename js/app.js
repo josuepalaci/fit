@@ -2,7 +2,7 @@ import { initPlan } from "./plan.js";
 import { crearAlmacen } from "./estado.js";
 import { iso, mondayOf } from "./fechas.js";
 import { indexar } from "./catalogo.js";
-import { abrirTemporizador } from "./temporizador.js";
+import { abrirTemporizador, cerrarTemporizador } from "./temporizador.js";
 import { rutaDe, hashDe, RUTA_INICIAL } from "./rutas.js";
 
 /* ---------- almacén único: lo comparten el plan y todas las vistas ---------- */
@@ -12,6 +12,7 @@ initPlan(almacen);
 /* ---------- vistas ----------
    Contrato de cada módulo de js/vistas/*.js:
      export function montar(contenedor, ctx) { ...; return function limpiar(){...}; }
+   `contenedor` es un elemento nuevo dentro de .vista-cuerpo, creado en cada montaje y retirado al salir.
    ctx = { almacen, indice, catalogo, ir(ruta), hoy(), abrirTemporizador, actualizarIndice(), estadoCatalogo }
    Para conectar una vista nueva basta con poner `cargar: function(){return import("./vistas/x.js");}`.
    `catalogo: true` hace que la vista espere al catálogo y muestre el error con "Reintentar" si no carga. */
@@ -55,7 +56,7 @@ function seccion(r){return document.getElementById("vista-"+r);}
 function contexto(){
   return {
     almacen:almacen,indice:indice,catalogo:cat.lista,estadoCatalogo:cat.estado,
-    ir:function(ruta){var h=hashDe(ruta);if(location.hash===h){desmontar();pintar(actual);}else location.hash=h;},
+    ir:function(ruta){var h=hashDe(ruta);if(location.hash===h){cerrarTemporizador();desmontar();pintar(actual);}else location.hash=h;},
     hoy:function(){return iso(new Date());},
     abrirTemporizador:abrirTemporizador,
     actualizarIndice:actualizarIndice
@@ -63,7 +64,7 @@ function contexto(){
 }
 function desmontar(){
   turno++;
-  if(limpiar){try{limpiar();}catch(e){}}
+  if(limpiar){try{limpiar();}catch(e){console.error(e);}}
   limpiar=null;
   if(actual&&actual!=="plan"){var c=seccion(actual).querySelector(".vista-cuerpo");if(c)c.innerHTML="";}
 }
@@ -83,19 +84,21 @@ function estadoError(cuerpo,r,msg){
 function estadoCargando(cuerpo){cuerpo.innerHTML='<p class="cargando" role="status">Cargando ejercicios…</p>';}
 function pintar(r){
   if(r==="plan")return;
-  var v=VISTAS[r],cuerpo=seccion(r).querySelector(".vista-cuerpo"),t=turno;
+  var v=VISTAS[r],t=turno,cuerpo=document.createElement("div");
+  cuerpo.className="vista-raiz";
+  var caja=seccion(r).querySelector(".vista-cuerpo");caja.innerHTML="";caja.appendChild(cuerpo);
   if(v.catalogo&&cat.estado==="cargando"){estadoCargando(cuerpo);return;}
   if(v.catalogo&&cat.estado==="error"){estadoError(cuerpo,r,"No se pudo cargar la biblioteca de ejercicios.");return;}
   if(!v.cargar){estadoVacio(cuerpo,r);return;}
   v.cargar().then(function(m){
     if(t!==turno)return;
-    cuerpo.innerHTML="";
     var fin=m.montar(cuerpo,contexto());
     limpiar=typeof fin==="function"?fin:null;
-  }).catch(function(){if(t===turno)estadoError(cuerpo,r,"No se pudo abrir esta sección.");});
+  }).catch(function(e){console.error(e);if(t===turno&&cuerpo.isConnected)estadoError(cuerpo,r,"No se pudo abrir esta sección.");});
 }
 function mostrar(enfocar){
   var r=rutaDe(location.hash);
+  cerrarTemporizador();
   if(!r){history.replaceState(null,"",location.pathname+location.search+hashDe(RUTA_INICIAL));r=RUTA_INICIAL;}
   desmontar();
   actual=r;
