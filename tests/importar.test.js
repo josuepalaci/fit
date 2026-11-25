@@ -152,11 +152,11 @@ test("validarArchivo valida los campos de cada lista", () => {
 });
 
 test("validarArchivo valida los campos del historial", () => {
-  const malos = { fecha: ["abc", "2026-02-30", "2026-13-01", "2026-1-5", 20261101, ""], listaId: [3, undefined], categoria: [null], lugar: ["ambos"], hechos: ["x", [1]], origen: ["otro"] };
+  const malos = { fecha: ["abc", "2026-02-30", "2026-13-01", "2026-1-5", 20261101, ""], listaId: [3, undefined], categoria: [null], lugar: ["ambos"], hechos: ["x", [1]], origen: ["otro", "plan", undefined] };
   for (const [campo, valores] of Object.entries(malos)) {
     for (const v of valores) rechaza({ historial: [Object.assign(ses("2026-11-01", "l"), { [campo]: v })] }, new RegExp("historial.*" + campo));
   }
-  const bueno = Object.assign(ses("2028-02-29", null), { origen: "plan" });
+  const bueno = ses("2028-02-29", null);
   assert.equal(validarArchivo(archivo({ historial: [bueno] })).ok, true);
 });
 
@@ -213,4 +213,13 @@ test("combinar dos veces con id de catálogo e ids repetidos en el archivo", () 
   const r = dosVeces(base(), datos);
   assert.equal(r.propios.length, 4);
   assert.equal(r.listas.length, 3);
+});
+
+test("validarArchivo rechaza sesiones de plan y conserva las de listas ausentes", () => {
+  rechaza({ historial: [ses("2026-11-01", "l"), Object.assign(ses("2026-11-02", null), { origen: "plan" })] }, /historial 2.*origen/);
+  const v = validarArchivo(archivo({ historial: [ses("2026-11-01", "borrada")] }));
+  assert.equal(v.ok, true);
+  for (const fn of [combinar, reemplazar]) {
+    assert.ok(fn(base(), v.datos, CAT).historial.some(h => h.listaId === "borrada"));
+  }
 });

@@ -44,7 +44,7 @@ var REGLAS={
   }},
   historial:{nombre:"La entrada del historial",invalido:"no es válida",campos:{
     fecha:fechaReal,listaId:function(x){return x===null||texto(x);},categoria:texto,
-    lugar:lugarSesion,hechos:textos,origen:en(["lista","plan"])
+    lugar:lugarSesion,hechos:textos,origen:en(["lista"])
   }}
 };
 
