@@ -21,6 +21,7 @@ var FILES = [
   "./js/catalogo.js",
   "./js/ordenador.js",
   "./js/adaptar.js",
+  "./js/niveles.js",
   "./js/recomendar.js",
   "./js/importar.js",
   "./js/rutas.js",

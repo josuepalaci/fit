@@ -48,3 +48,24 @@ test("indexar une grupos por id", () => {
   assert.equal(m.size, 3);
   assert.equal(m.get("plancha").nombre, "Plancha");
 });
+
+const familia = (a = {}, b = {}) => {
+  const c = base();
+  c.push({ ...c[1], id: "sentadilla-honda", familia: "sentadillas", nivel: 3, ...b });
+  Object.assign(c[1], { familia: "sentadillas", nivel: 1 }, a);
+  return validarCatalogo(c);
+};
+test("familia válida no tiene errores", () => assert.deepEqual(familia(), []));
+test("familia sin nivel y nivel sin familia", () => {
+  assert.ok(hay(familia({ nivel: undefined }), "sentadilla-silla", "nivel"));
+  assert.ok(hay(familia({ familia: undefined }), "sentadilla-silla", "familia"));
+});
+test("nivel fuera de 1 a 3", () => {
+  for (const nivel of [0, 4, "2", 1.5])
+    assert.ok(hay(familia({}, { nivel }), "sentadilla-honda", "nivel"), String(nivel));
+});
+test("familia vacía", () => assert.ok(hay(familia({}, { familia: " " }), "sentadilla-honda", "familia")));
+test("miembros de una familia comparten músculo principal, patrón y lugar", () => {
+  for (const [campo, cambios] of [["músculo", { musculos: { principal: "gluteo", secundarios: [] } }], ["patrón", { patron: "bisagra" }], ["lugar", { lugar: "ambos" }]])
+    assert.ok(hay(familia({}, cambios), "sentadilla-honda", campo), campo);
+});

@@ -19,6 +19,7 @@ export function validarCatalogo(ejercicios) {
   const errores = [];
   const porId = new Map();
   const vistos = new Set();
+  const familias = new Map();
   for (const e of ejercicios) {
     if (vistos.has(e.id)) errores.push(`${e.id}: id duplicado`);
     vistos.add(e.id);
@@ -38,6 +39,19 @@ export function validarCatalogo(ejercicios) {
     enVocab("patrón", e.patron, PATRONES, id);
     if (e.arte !== undefined && !Object.hasOwn(ART, e.arte)) errores.push(`${id}: arte inexistente (${e.arte})`);
     if (typeof e.dosis !== "string" || !e.dosis.trim()) errores.push(`${id}: dosis vacía`);
+    if (e.familia !== undefined || e.nivel !== undefined) {
+      if (typeof e.familia !== "string" || !e.familia.trim()) errores.push(`${id}: nivel sin familia`);
+      else {
+        if (![1, 2, 3].includes(e.nivel)) errores.push(`${id}: familia sin nivel 1, 2 o 3 (${e.nivel})`);
+        const ref = familias.get(e.familia);
+        if (!ref) familias.set(e.familia, e);
+        else {
+          if (ref.musculos?.principal !== e.musculos?.principal) errores.push(`${id}: músculo principal distinto en la familia ${e.familia}`);
+          if (ref.patron !== e.patron) errores.push(`${id}: patrón distinto en la familia ${e.familia}`);
+          if (ref.lugar !== e.lugar) errores.push(`${id}: lugar distinto en la familia ${e.familia}`);
+        }
+      }
+    }
     if (e.lugar === "casa" || e.lugar === "gimnasio") {
       const contrario = e.lugar === "casa" ? "gimnasio" : "casa";
       const eqs = e.equivalentes ?? [];
