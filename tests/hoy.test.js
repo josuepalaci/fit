@@ -210,14 +210,30 @@ test("dosis y cronómetro salen de dosisPara: series de la semana, minutos de ca
   const fc = filasDeSesion(c, caminata, indice)[0];
   assert.equal(dosisDeFila(fc, c, caminata, indice), "15–20 min");
   assert.equal(segundosDeFila(fc, c, caminata, indice), 1200);
-  // el calentamiento se adapta al nivel de la sesión (y antes al lugar)
+  // el calentamiento no se adapta al lugar; el nivel, como mucho hasta intermedio (nunca con carga)
   const calDe = (o) => filasCalentamiento(iniciarSesion(fuerzaA, opts({ calentamiento: cal, ...o })), cal, indice).map((f) => f.usar);
   assert.deepEqual(calDe({ nivel: "principiante" }), ["marcha", "silla"]);
-  assert.deepEqual(calDe({ nivel: "experto" }), ["marcha", "mochila"]);
-  assert.deepEqual(calDe({ nivel: "experto", lugar: "gimnasio" }), ["marcha", "goblet"]);
+  assert.deepEqual(calDe({ nivel: "experto" }), ["marcha", "libre"]);
+  assert.deepEqual(calDe({ nivel: "experto", lugar: "gimnasio" }), ["marcha", "libre"]);
+  assert.deepEqual(calDe({ nivel: "principiante", lugar: "gimnasio" }), ["marcha", "silla"]);
+  // sin dosis en la lista: una sola serie de la del catálogo (un tiempo continuo queda igual)
   const fCal = filasCalentamiento(s, cal, indice);
   assert.equal(dosisDeFila(fCal[0], s, cal, indice), "5–10 min");
-  assert.equal(dosisDeFila(fCal[1], s, cal, indice), "3×10");
+  assert.equal(dosisDeFila(fCal[1], s, cal, indice), "1×10");
+  // la dosis escrita en la lista gana; al cambiar por nivel, una serie del sustituto
+  const calD = { ...cal, dosis: { marcha: "1–2 min", silla: "1×6" } };
+  const sp = iniciarSesion(fuerzaA, opts({ nivel: "principiante", lugar: "gimnasio", rutina: { semana: 2, slot: 0 }, calentamiento: calD }));
+  const fp = filasCalentamiento(sp, calD, indice);
+  assert.deepEqual(fp.map((f) => dosisDeFila(f, sp, calD, indice)), ["1–2 min", "1×6"]);
+  assert.equal(segundosDeFila(fp[0], sp, calD, indice), 120);
+  const fi = filasCalentamiento(s, calD, indice);
+  assert.equal(dosisDeFila(fi[1], s, calD, indice), "1×10");
+  // la versión mínima no se adapta al lugar: en el gimnasio muestra sus dosis y no ofrece "Cambiar"
+  const minima = { ...PLAN, id: "plan-minima", nombre: "Versión mínima", ejercicios: ["silla", "pared"], fijados: ["silla", "pared"], dosis: { silla: "1×5", pared: "1×5" } };
+  const sm = iniciarSesion(minima, opts({ lugar: "gimnasio", nivel: "experto", rutina: { semana: 0, slot: 0 }, minima: true }));
+  const fm = filasDeSesion(sm, minima, indice);
+  assert.deepEqual(fm.map((f) => [f.usar, f.porLugar, f.sinEquivalente, dosisDeFila(f, sm, minima, indice)]), [["silla", false, false, "1×5"], ["pared", false, false, "1×5"]]);
+  assert.deepEqual(opcionesCambio("silla", sm, minima, indice).ids, []);
   const l = iniciarSesion(pierna, opts({ nivel: "experto" }));
   assert.equal(dosisDeFila(filasDeSesion(l, pierna, indice)[1], l, pierna, indice), "4×30 s");
   assert.equal(segundosDeFila(filasDeSesion(l, pierna, indice)[0], l, pierna, indice), 0);

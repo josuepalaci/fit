@@ -7,7 +7,7 @@ import { el, ICONO, confirmar, avisar, guardarOAvisar, idUnico } from "../ui.js"
 import { nEjercicios, nombreDe } from "../listas.js";
 import { LUGAR_TX } from "../biblioteca.js";
 import {
-  filasDeSesion, filasCalentamiento, dosisDeFila, segundosDeFila, opcionesCambio, cambiarSustitucion,
+  filasDeSesion, filasCalentamiento, dosisDeFila, segundosDeFila, nombreDeFila, consejoDeFila, opcionesCambio, cambiarSustitucion,
   alternarHecho, alternarCalentado, haMarcado, terminarSesion, iniciarSesion, nivelDePrueba, notaDeRutina
 } from "./logica.js";
 import { DIAS, fechaCorta, nHechos, categoriaDe, arteDe, TIPO_CLASE } from "./textos.js";
@@ -137,6 +137,8 @@ export function crearSesion(api) {
     const hecho = !!marcas[f.id];
     const dosis = dosisDeFila(f, sesion, lista, indice);
     const segs = segundosDeFila(f, sesion, lista, indice);
+    const nombre = nombreDeFila(f, sesion, lista, indice);
+    const consejo = consejoDeFila(f, sesion, lista);
     const li = el("li", { class: "ej" + (esCalent ? " ej-calent" : "") + (hecho ? " on" : ""), "data-id": f.id, "data-calent": esCalent ? "1" : null });
     const marcar = (on) => {
       li.classList.toggle("on", on);
@@ -154,19 +156,20 @@ export function crearSesion(api) {
     },
       esCalent ? null : el("span", { class: "ico", html: arteDe(e) }),
       el("span", { class: "txt" },
-        el("span", { class: "name", text: e.nombre }),
+        el("span", { class: "name", text: nombre }),
         el("span", { class: "dose" }, el("span", { class: "solo-lector", text: "Dosis: " }), dosis)),
       el("span", { class: "box", "aria-hidden": "true" }));
     const reloj = segs > 0 ? el("button", {
-      type: "button", class: "timer-btn", html: RELOJ, "aria-label": "Cronómetro de " + dosis + ": " + e.nombre,
-      onclick: (ev) => abrirReloj(sesion, f, e, segs, esCalent, ev.currentTarget, marcar, pintarAvance)
+      type: "button", class: "timer-btn", html: RELOJ, "aria-label": "Cronómetro de " + dosis + ": " + nombre,
+      onclick: (ev) => abrirReloj(sesion, f, { ...e, nombre }, segs, esCalent, ev.currentTarget, marcar, pintarAvance)
     }) : null;
     li.append(el("div", { class: "ej-fila" }, boton, reloj));
+    if (consejo) li.append(el("p", { class: "ej-instr", text: consejo }));
     if (!esCalent && typeof e.instrucciones === "string" && e.instrucciones.trim()) li.append(el("p", { class: "ej-instr", text: e.instrucciones }));
     if (esCalent) return li;
     const op = opcionesCambio(f.id, sesion, lista, indice);
     const cambiar = op.ids.length ? el("button", {
-      type: "button", class: "ghost", "data-cambiar": f.id, text: "Cambiar", "aria-label": "Cambiar " + e.nombre + " por otro ejercicio",
+      type: "button", class: "ghost", "data-cambiar": f.id, text: "Cambiar", "aria-label": "Cambiar " + nombre + " por otro ejercicio",
       onclick: () => elegirCambio(sesion, f, lista, pintarAvance)
     }) : null;
     if (f.usar !== f.id) {

@@ -87,6 +87,15 @@ test("listaPlanOriginal: contenido y copias independientes", () => {
   assert.equal(listaPlanOriginal("nada"), null);
 });
 
+test("dosis sembradas: calentamiento corto, marcha breve en Fuerza B y Movilidad", () => {
+  const c = listaPlanOriginal("plan-calentamiento");
+  assert.deepEqual(c.dosis, { "marcha-en-sitio": "1–2 min", "circulos-hombros": "30 s", "circulos-cadera": "30 s", "sentadilla-peso-corporal": "1×6–8" });
+  // la sentadilla no se fija: el nivel la cambia (principiante: la de la silla)
+  assert.ok(!(c.fijados || []).includes("sentadilla-peso-corporal"));
+  assert.equal(listaPlanOriginal("plan-fuerza-b").dosis["marcha-en-sitio"], "30–45 s");
+  assert.equal(listaPlanOriginal("plan-movilidad").dosis["marcha-en-sitio"], "2–3 min");
+});
+
 test("Fuerza A adaptada por nivel", () => {
   const a = listaPlanOriginal("plan-fuerza-a");
   const usar = (nivel) => adaptarLista(a.ejercicios, { lugar: "casa", nivel }, indice).map((f) => f.usar);

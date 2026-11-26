@@ -10,7 +10,7 @@ import { nEjercicios, nombreDe, CATEGORIAS, SIN_CATEGORIA, restaurarLista } from
 import { LUGAR_TX } from "./biblioteca.js";
 import {
   NIVELES, iniciarSesion, sesionVigente, filasDeSesion, dosisDeFila, listasEmpezables, listasLibres, recomendacionLibre,
-  ultimaVez, puedeEmpezarRutina, pendientesConDia, extenderPlan, notaDeRutina
+  ultimaVez, puedeEmpezarRutina, pendientesConDia, extenderPlan, notaDeRutina, nombreDeFila, consejoDeFila
 } from "./hoy/logica.js";
 import { crearSesion } from "./hoy/sesion.js";
 import { MES_LARGO, DIAS, fechaCorta, haceTx, nHechos, categoriaDe, GENERICO, TIPO_CLASE, TIPO_ARTE, HACE_TX } from "./hoy/textos.js";
@@ -202,19 +202,18 @@ export function montar(contenedor, ctx) {
   function previa(s, lista) {
     const filas = filasDeSesion(s, lista, indice);
     const MAX = 6;
-    const ol = el("ol", { class: "hoy-previa" }, filas.slice(0, MAX).map((f) => {
-      const e = indice.get(f.usar);
-      return el("li", null,
-        el("span", { class: "hoy-previa-nom", text: e.nombre }),
-        el("span", { class: "hoy-previa-dosis", text: dosisDeFila(f, s, lista, indice) }));
-    }));
+    const ol = el("ol", { class: "hoy-previa" }, filas.slice(0, MAX).map((f) => el("li", null,
+      el("span", { class: "hoy-previa-nom", text: nombreDeFila(f, s, lista, indice) }),
+      el("span", { class: "hoy-previa-dosis", text: dosisDeFila(f, s, lista, indice) }))));
+    const consejos = filas.map((f) => consejoDeFila(f, s, lista)).filter(Boolean);
     if (filas.length > MAX) ol.append(el("li", { class: "hoy-previa-mas", text: "y " + (filas.length - MAX) + " más" }));
     const cambian = filas.filter((f) => f.usar !== f.id).length;
     const sinEq = filas.filter((f) => f.sinEquivalente).length;
     const tx = [];
     if (cambian) tx.push(cambian === 1 ? "1 ejercicio se adapta a tu nivel o al lugar." : cambian + " ejercicios se adaptan a tu nivel o al lugar.");
     if (sinEq) tx.push(sinEq === 1 ? "1 ejercicio no tiene equivalente y se mantiene." : sinEq + " ejercicios no tienen equivalente y se mantienen.");
-    return el("div", { class: "hoy-previa-caja" }, ol, tx.length ? el("p", { class: "hint", text: tx.join(" ") }) : null);
+    return el("div", { class: "hoy-previa-caja" }, ol, ...consejos.map((c) => el("p", { class: "hint", text: c })),
+      tx.length ? el("p", { class: "hint", text: tx.join(" ") }) : null);
   }
 
   function repaso(sem, info) {

@@ -56,6 +56,7 @@ const FAMILIAS_DEL_PLAN = {
   zancada: { "zancada-atras-apoyo": 1, "sentadilla-dividida": 2, "sentadilla-bulgara-silla": 3 },
   talones: { "elevacion-talones": 1, "elevacion-talones-escalon": 3 },
   bisagra: { "bisagra-cadera": 1, "peso-muerto-mochila": 2, "peso-muerto-mochila-pausa": 3 },
+  "bisagra-gimnasio": { "pull-through-polea": 1, "peso-muerto-barra": 2 },
   "bird-dog": { "bird-dog-apoyo": 1, "bird-dog": 2, "bird-dog-codo-rodilla": 3 },
   plancha: { "plancha-rodillas": 1, plancha: 2 },
 };
@@ -100,4 +101,9 @@ test("catálogo real: ajustar el nivel conserva lugar, patrón y músculo princi
 test("catálogo real: flexiones contra la pared en intermedio pasan a inclinadas", () => {
   const indice = indexar(leer().ejercicios);
   assert.equal(ajustarNivel("flexiones-pared", "intermedio", indice), "flexiones-inclinadas");
+});
+test("catálogo real: la marcha en el sitio sirve en casa y en el gimnasio", () => {
+  const indice = indexar(leer().ejercicios);
+  assert.equal(indice.get("marcha-en-sitio").lugar, "ambos");
+  assert.deepEqual(indice.get("marcha-en-sitio").equipo, []);
 });

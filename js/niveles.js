@@ -21,10 +21,13 @@ export function ajustarNivel(id, nivel, indice) {
 }
 
 /* Cómo se hace hoy una lista: primero se adapta al lugar y después al nivel. Una sustitución manual
-   se respeta tal cual; los fijados (por id original) no cambian por nivel.
-   Devuelve [{id (original), usar, porLugar, porNivel, sinEquivalente}]. */
+   se respeta tal cual; los fijados (por id original) no cambian por nivel. Con lugar null no se adapta
+   al lugar (calentamiento y versión mínima). Devuelve [{id (original), usar, porLugar, porNivel, sinEquivalente}]. */
 export function adaptarLista(ids, { lugar, nivel, sustituciones, fijados }, indice) {
-  return adaptarALugar(ids, lugar, indice, sustituciones).map(({ id, usar, sinEquivalente }) => {
+  const delSitio = lugar === null
+    ? ids.filter((id) => indice.has(id)).map((id) => ({ id, usar: id, sinEquivalente: false }))
+    : adaptarALugar(ids, lugar, indice, sustituciones);
+  return delSitio.map(({ id, usar, sinEquivalente }) => {
     const elegido = sustituciones?.[id];
     const manual = elegido && indice.has(elegido) ? elegido : null;
     // adaptarALugar ignora la sustitución si el original ya sirve en el lugar.

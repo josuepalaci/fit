@@ -6,10 +6,15 @@ const PLAN = { grupo: "plan", categoria: "Plan semanal", lugar: "casa", ordenAut
 
 export const LISTAS_PLAN = [
   { id: "plan-fuerza-a", nombre: "Fuerza A", ejercicios: ["sentadilla-peso-corporal", "flexiones-inclinadas", "puente-gluteos-pausa", "sentadilla-dividida", "elevacion-talones"] },
-  { id: "plan-fuerza-b", nombre: "Fuerza B", ejercicios: ["marcha-en-sitio", "peso-muerto-mochila", "bird-dog", "plancha", "remo-mochila"] },
+  { id: "plan-fuerza-b", nombre: "Fuerza B", ejercicios: ["marcha-en-sitio", "peso-muerto-mochila", "bird-dog", "plancha", "remo-mochila"],
+    dosis: { "marcha-en-sitio": "30–45 s" } },
   { id: "plan-caminata", nombre: "Caminata", ejercicios: ["caminata", "vuelta-calma"] },
-  { id: "plan-movilidad", nombre: "Movilidad", ejercicios: ["circulos-hombros", "circulos-cadera", "movilidad-tobillo", "marcha-en-sitio"] },
-  { id: "plan-calentamiento", nombre: "Calentamiento", ejercicios: ["marcha-en-sitio", "circulos-hombros", "circulos-cadera", "sentadilla-peso-corporal"] },
+  { id: "plan-movilidad", nombre: "Movilidad", ejercicios: ["circulos-hombros", "circulos-cadera", "movilidad-tobillo", "marcha-en-sitio"],
+    dosis: { "marcha-en-sitio": "2–3 min" } },
+  /* Unos 3–4 min: una serie o un tiempo corto de cada uno. La sentadilla no se fija para que el nivel
+     la cambie (principiante: la de la silla); si cambia, se hace una serie del sustituto. */
+  { id: "plan-calentamiento", nombre: "Calentamiento", ejercicios: ["marcha-en-sitio", "circulos-hombros", "circulos-cadera", "sentadilla-peso-corporal"],
+    dosis: { "marcha-en-sitio": "1–2 min", "circulos-hombros": "30 s", "circulos-cadera": "30 s", "sentadilla-peso-corporal": "1×6–8" } },
   {
     id: "plan-minima", nombre: "Versión mínima", ejercicios: ["marcha-en-sitio", "sentadilla-silla", "flexiones-pared"],
     fijados: ["marcha-en-sitio", "sentadilla-silla", "flexiones-pared"],

@@ -20,6 +20,11 @@ const principal = (e) => (e && e.musculos ? e.musculos.principal : undefined);
 const entre = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const rutinaValida = (r) => esObjeto(r) && Number.isInteger(r.semana) && r.semana >= 0 && entre(r.slot, 0, 5);
 const mismaRutina = (a, b) => !!a && !!b && a.semana === b.semana && a.slot === b.slot;
+/* El calentamiento y la versión mínima son iguales en casa y en el gimnasio: sin máquinas ni cinta. */
+const SIN_LUGAR = ["plan-calentamiento", "plan-minima"];
+const lugarDe = (sesion, lista) => (lista && SIN_LUGAR.includes(lista.id) ? null : sesion.lugar);
+/* El calentamiento nunca pasa de intermedio: el experto no calienta con carga. */
+const nivelCalentamiento = (nivel) => (nivel === "experto" ? "intermedio" : nivel);
 
 export function iniciarSesion(lista, { lugar, nivel, indice, hoy, rutina, minima, prueba, calentamiento }) {
   const s = {
@@ -63,11 +68,11 @@ export function sesionVigente(estado) {
 
 /* Ejercicios de la sesión tal como se hacen hoy: [{id (original), usar, porLugar, porNivel, sinEquivalente}] */
 export function filasDeSesion(sesion, lista, indice) {
-  return adaptarLista(sesion.orden, { lugar: sesion.lugar, nivel: sesion.nivel, sustituciones: sesion.sustituciones, fijados: lista && lista.fijados }, indice);
+  return adaptarLista(sesion.orden, { lugar: lugarDe(sesion, lista), nivel: sesion.nivel, sustituciones: sesion.sustituciones, fijados: lista && lista.fijados }, indice);
 }
-/* El calentamiento se adapta primero al lugar y luego al nivel de la sesión, como cualquier lista. */
+/* El calentamiento no se adapta al lugar; al nivel, como mucho hasta intermedio. */
 export function filasCalentamiento(sesion, listaCal, indice) {
-  return adaptarLista(sesion.calentamiento || [], { lugar: sesion.lugar, nivel: sesion.nivel, sustituciones: {}, fijados: listaCal && listaCal.fijados }, indice);
+  return adaptarLista(sesion.calentamiento || [], { lugar: null, nivel: nivelCalentamiento(sesion.nivel), sustituciones: {}, fijados: listaCal && listaCal.fijados }, indice);
 }
 
 /* Ids realmente hechos (tras lugar, nivel y sustitución), sin repetir y en el orden de la sesión. */
@@ -76,18 +81,32 @@ export function idsUsados(sesion, lista, indice) {
 }
 
 /* La dosis que se muestra y se cronometra. Fuerza A/B del plan: series de la semana y el nivel;
-   Caminata: minutos de la semana; el resto (calentamiento, mínima, listas libres) según dosisPara. */
+   Caminata: minutos de la semana; calentamiento: una serie (salvo su dosis escrita);
+   el resto (mínima, listas libres) según dosisPara. */
 export function dosisDeFila(fila, sesion, lista, indice) {
   const e = indice.get(fila.usar);
   if (!e) return "";
   const extra = {};
-  if (lista && lista.grupo === "plan" && rutinaValida(sesion.rutina)) {
+  if (lista && lista.id === "plan-calentamiento") extra.seriesSemana = 1;
+  else if (lista && lista.grupo === "plan" && rutinaValida(sesion.rutina)) {
     const w = semanaDelPlan(sesion.nivel, sesion.rutina.semana);
     if (lista.id === "plan-fuerza-a" || lista.id === "plan-fuerza-b") extra.seriesSemana = w.series;
     if (lista.id === "plan-caminata") extra.minutosSemana = w.caminata;
   }
   const d = dosisPara({ ejercicio: e, lista, idOriginal: fila.id, usar: fila.usar, nivel: sesion.nivel, ...extra });
   return typeof d === "string" ? d : "";
+}
+/* Caminata del plan: el nombre y el consejo del nivel; el resto, el nombre del catálogo y sin consejo. */
+const caminataDelPlan = (fila, sesion, lista) =>
+  !!lista && lista.id === "plan-caminata" && lista.grupo === "plan" && rutinaValida(sesion.rutina) && fila.usar === "caminata";
+const infoDe = (nivel) => NIVEL_INFO[nivel] || NIVEL_INFO.principiante;
+export function nombreDeFila(fila, sesion, lista, indice) {
+  if (caminataDelPlan(fila, sesion, lista)) return infoDe(sesion.nivel).nombreCaminata;
+  const e = indice.get(fila.usar);
+  return e ? e.nombre : "";
+}
+export function consejoDeFila(fila, sesion, lista) {
+  return caminataDelPlan(fila, sesion, lista) ? infoDe(sesion.nivel).consejoCaminata : "";
 }
 export function segundosDeFila(fila, sesion, lista, indice) {
   const e = indice.get(fila.usar);
@@ -130,12 +149,12 @@ export function terminarSesion(sesion, lista, hoy, indice, historial) {
 export function opcionesCambio(id, sesion, lista, indice) {
   const e = indice.get(id);
   if (!e) return { defecto: id, ids: [] };
-  const [def] = adaptarLista([id], { lugar: sesion.lugar, nivel: sesion.nivel, sustituciones: {}, fijados: lista && lista.fijados }, indice);
+  const [def] = adaptarLista([id], { lugar: lugarDe(sesion, lista), nivel: sesion.nivel, sustituciones: {}, fijados: lista && lista.fijados }, indice);
   const defecto = def ? def.usar : id;
   const elegido = esObjeto(sesion.sustituciones) && Object.hasOwn(sesion.sustituciones, id);
   if (defecto === id && !elegido && !(def && def.sinEquivalente)) return { defecto, ids: [] };
   const otros = alternativas(id, sesion.lugar, indice).filter((q) => principal(indice.get(q)) === principal(e));
-  const ids = [...new Set([defecto, ...(sirve(e, sesion.lugar) ? [id] : []), ...otros])];
+  const ids = [...new Set([defecto, ...(lugarDe(sesion, lista) === null || sirve(e, sesion.lugar) ? [id] : []), ...otros])];
   return { defecto, ids: ids.length > 1 ? ids : [] };
 }
 

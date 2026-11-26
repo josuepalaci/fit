@@ -28,9 +28,9 @@ También: cronómetro con sonido y vibración opcionales (se activan o desactiva
 | Domingo | Descanso, repaso y notas de la semana |
 
 - Sus listas son Fuerza A, Fuerza B, Caminata, Movilidad, Calentamiento y Versión mínima. Se pueden editar (agregar, quitar, reordenar, fijar un ejercicio, cambiar su dosis) y volver con **Restaurar original**; no se pueden borrar.
-- Las dosis se expresan en series × repeticiones o series × tiempo; la caminata, la versión mínima y otros ejercicios continuos usan solo un tiempo, sin series. En Fuerza A y B las series las marcan la semana y el nivel; la semana y el nivel marcan también los minutos de caminata. Una dosis que hayas cambiado se respeta, salvo que el ejercicio se sustituya por otro.
+- Las dosis se expresan en series × repeticiones o series × tiempo; la caminata y otros ejercicios continuos usan solo un tiempo, sin series. La versión mínima combina 1 min de marcha con 1×5 de sentadilla en silla y 1×5 de flexiones contra la pared. En Fuerza A y B las series las marcan la semana y el nivel; la semana y el nivel marcan también los minutos de caminata. Una dosis que hayas cambiado se respeta, salvo que el ejercicio se sustituya por otro.
 - Dura 4 semanas y se puede seguir de 4 en 4 hasta 52. La fecha de inicio (siempre un lunes) se cambia en Ajustes; cambiarla no mueve lo ya hecho.
-- Las sesiones de fuerza incluyen calentamiento. La **versión mínima** de 5 minutos es la alternativa para días con poca energía.
+- Las sesiones de fuerza incluyen un calentamiento de 3–4 min: una serie o un tiempo corto de cada ejercicio (marcha 1–2 min, círculos 30 s, sentadilla 1×6–8). La **versión mínima** de 5 minutos es la alternativa para días con poca energía. Calentamiento y versión mínima son iguales en casa y en el gimnasio (sin máquinas ni cinta); el calentamiento se adapta al nivel solo hasta intermedio, así que nunca lleva carga.
 
 ### Recuperar una rutina
 
@@ -44,7 +44,7 @@ Al terminar se puede **repetir** la sesión, **probar el nivel siguiente** (solo
 
 El nivel (Principiante, Intermedio o Experto) es el mismo para toda la app y se cambia en Hoy o en Ajustes. Con al menos cuatro sesiones con esfuerzo registrado, Hoy puede sugerir subir o bajar.
 
-- **Familias de progresión:** ejercicios del mismo músculo principal, patrón y lugar, ordenados por nivel (`familia` y `nivel` 1, 2 o 3). Al ver o entrenar una lista en Hoy (en Listas se muestra tal como la guardaste), primero se adapta al lugar (equivalentes) y después se toma el miembro de la familia con tu nivel o el más cercano (en empate, el más fácil). Sin familia, no cambia.
+- **Familias de progresión:** ejercicios del mismo músculo principal, patrón y lugar, ordenados por nivel (`familia` y `nivel` 1, 2 o 3). Al ver o entrenar una lista en Hoy (en Listas se muestra tal como la guardaste), primero se adapta al lugar (equivalentes; salvo el calentamiento y la versión mínima) y después se toma el miembro de la familia con tu nivel o el más cercano (en empate, el más fácil). Sin familia, no cambia.
 - La lista guarda lo que elegiste: la adaptación nunca la modifica. Un ejercicio **fijado** no cambia por nivel (sí por lugar).
 - **Dosis:** la del catálogo es la de intermedio; en tus listas, principiante hace una serie menos (mínimo 1) y experto una más. Los tiempos sin series (caminata, cardio) no cambian así.
 
