@@ -1,7 +1,7 @@
 {
   "name": "Rutina en casa",
   "short_name": "Rutina",
-  "description": "Tus listas de ejercicios, una biblioteca para casa y gimnasio y un plan de 4 semanas. Funciona sin internet.",
+  "description": "Plan semanal por niveles, tus listas y una biblioteca de ejercicios para casa y gimnasio. Funciona sin internet.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

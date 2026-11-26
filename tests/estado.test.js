@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CLAVE, normalizarEstado, crearAlmacen, identificarSesiones } from "../js/estado.js";
 
 const D = "2026-11-23";
-const AJ = { planYListas: "separados", lugar: "casa" };
+const AJ = { lugar: "casa" };
 
 test("conserva campos legados y agrega los nuevos", () => {
   const e = normalizarEstado({ start: D, days: { 0: { done: true } }, notes: { 0: "hola" }, weeks: 8, level: "experto", alert: false }, D);
@@ -28,7 +28,7 @@ test("limpia listas, propios, historial y ajustes invalidos", () => {
   const e = normalizarEstado({ listas: "x", historial: 5, propios: {} }, D);
   assert.deepEqual([e.listas, e.historial, e.propios], [[], [], []]);
   assert.deepEqual(normalizarEstado({ listas: [{ nombre: "sin id" }] }, D).listas, []);
-  assert.equal(normalizarEstado({ ajustes: { planYListas: "otro" } }, D).ajustes.planYListas, "separados");
+  assert.deepEqual(normalizarEstado({ ajustes: "x" }, D).ajustes, AJ);
 });
 
 test("almacen: guardar no lanza si setItem falla", () => {
@@ -48,9 +48,9 @@ test("almacen: JSON roto abre con defectos y guardar/reabrir conserva datos", ()
   assert.deepEqual(crearAlmacen(st, D).estado, a.estado);
 });
 
-test("ajustes: juntos se conserva, unidos se corrige", () => {
-  assert.equal(normalizarEstado({ ajustes: { planYListas: "juntos" } }, D).ajustes.planYListas, "juntos");
-  assert.equal(normalizarEstado({ ajustes: { planYListas: "unidos" } }, D).ajustes.planYListas, "separados");
+test("ajustes: las claves guardadas que ya no se usan se conservan sin inventarlas", () => {
+  assert.deepEqual(normalizarEstado({ ajustes: { planYListas: "juntos" } }, D).ajustes, { planYListas: "juntos", lugar: "casa" });
+  assert.equal("planYListas" in normalizarEstado({}, D).ajustes, false);
 });
 
 test("ajustes: lugar solo casa o gimnasio", () => {

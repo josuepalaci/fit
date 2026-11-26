@@ -1,6 +1,6 @@
 # Rutina en casa
 
-App web de ejercicio personal: arma tus listas con una biblioteca de ejercicios para casa y gimnasio, o sigue el plan de 4 semanas. Se instala en el teléfono como una app y **funciona sin internet**. No necesita cuentas, servidor propio ni compilación: es HTML, CSS y JavaScript puro, sin dependencias.
+App web de ejercicio personal: un plan semanal por niveles, tus propias listas y una biblioteca de ejercicios para casa y gimnasio. Se instala en el teléfono como una app y **funciona sin internet**. No necesita cuentas, servidor propio ni compilación: es HTML, CSS y JavaScript puro, sin dependencias.
 
 **En línea:** https://josuepalaci.github.io/fit/
 
@@ -8,13 +8,52 @@ App web de ejercicio personal: arma tus listas con una biblioteca de ejercicios 
 
 La app tiene cuatro secciones en el menú inferior y una de ajustes (el engrane).
 
-- **Hoy:** recomienda la lista cuya categoría llevas más tiempo sin hacer y dice por qué. Eliges dónde estás (casa o gimnasio) y, si hace falta, cada ejercicio se cambia por su equivalente. La sesión guiada permite marcar ejercicios, usar el cronómetro y retomarla si cierras la app.
-- **Listas:** tus listas, con categoría y lugar. El orden es automático (movilidad, compuestos, aislamiento, core, cardio) o el que tú pongas.
+- **Hoy:** eliges nivel y dónde estás (casa o gimnasio). Arriba, la rutina del plan semanal que toca; debajo, el ejercicio libre, con tus listas por categoría y la que llevas más tiempo sin hacer como recomendada. La sesión guiada permite marcar ejercicios, usar el cronómetro y retomarla si cierras la app. Solo hay una sesión a la vez.
+- **Listas:** dos grupos. *Plan semanal* (las listas que usa el plan) y *Mis listas*, por categoría, con orden automático (movilidad, compuestos, aislamiento, core, cardio) o el que tú pongas. La app trae algunas ya armadas, que puedes editar o borrar (no vuelven a aparecer). En cualquier lista puedes fijar un ejercicio o cambiar su dosis.
 - **Biblioteca:** más de 140 ejercicios en español con búsqueda y filtros por músculo, lugar y equipo. Puedes crear, editar, duplicar y borrar ejercicios propios.
-- **Plan de 4 semanas:** calendario (ampliable hasta 52 semanas), fuerza A y B, caminata, movilidad y descanso; niveles Principiante, Intermedio y Experto; versión mínima de 5 minutos y notas semanales.
-- **Ajustes:** decidir si el plan y las listas van separados (por defecto) o juntos (los días hechos del plan cuentan en Hoy), exportar e importar un respaldo y borrar datos.
+- **Plan:** seguimiento de solo lectura: racha, avance del plan y calendario. Al tocar un día se ve qué se hizo.
+- **Ajustes:** nivel, fecha de inicio del plan, exportar e importar un respaldo y borrar datos.
 
-También: cronómetro con sonido y vibración opcionales, modo claro y oscuro automático y botón para actualizar la app.
+También: cronómetro con sonido y vibración opcionales (se activan o desactivan en el propio cronómetro), modo claro y oscuro automático y botón para actualizar la app.
+
+## Plan semanal
+
+| Día | Rutina |
+| --- | --- |
+| Lunes | Fuerza A |
+| Martes y viernes | Caminata |
+| Miércoles | Movilidad |
+| Jueves | Fuerza B |
+| Sábado (opcional) | Movilidad las semanas 1 y 2; Caminata desde la 3 |
+| Domingo | Descanso, repaso y notas de la semana |
+
+- Sus listas son Fuerza A, Fuerza B, Caminata, Movilidad, Calentamiento y Versión mínima. Se pueden editar (agregar, quitar, reordenar, fijar un ejercicio, cambiar su dosis) y volver con **Restaurar original**; no se pueden borrar.
+- Todo se expresa en series × repeticiones o series × tiempo. En Fuerza A y B las series las marcan la semana y el nivel; los minutos de caminata, también. Una dosis que hayas cambiado se respeta.
+- Dura 4 semanas y se puede seguir de 4 en 4 hasta 52. La fecha de inicio (siempre un lunes) se cambia en Ajustes; cambiarla no mueve lo ya hecho.
+- Las sesiones de fuerza incluyen calentamiento. La **versión mínima** de 5 minutos es la alternativa para días con poca energía.
+
+### Recuperar una rutina
+
+Solo cuenta lo que se hace en el día: no se marcan días pasados. Si la rutina de ayer o de anteayer (de la misma semana) quedó sin hacer, Hoy la ofrece, la más antigua primero. Al recuperarla, las siguientes de esa semana se corren: el sábado opcional absorbe el desplazamiento, lo que no quepa antes del domingo queda sin hacer y nada pasa a la semana siguiente. El domingo siempre es descanso. La sesión se registra en la fecha en que se hizo.
+
+### Al terminar y repetir
+
+Al terminar se puede **repetir** la sesión, **probar el nivel siguiente** (solo para esa repetición) o dar el día por listo.
+
+## Niveles y familias
+
+El nivel (Principiante, Intermedio o Experto) es el mismo para toda la app y se cambia en Hoy o en Ajustes. Con al menos cuatro sesiones con esfuerzo registrado, Hoy puede sugerir subir o bajar.
+
+- **Familias de progresión:** ejercicios del mismo músculo principal, patrón y lugar, ordenados por nivel (`familia` y `nivel` 1, 2 o 3). Al mostrar o entrenar una lista, primero se adapta al lugar (equivalentes) y después se toma el miembro de la familia con tu nivel o el más cercano (en empate, el más fácil). Sin familia, no cambia.
+- La lista guarda lo que elegiste: la adaptación nunca la modifica. Un ejercicio **fijado** no cambia por nivel (sí por lugar).
+- **Dosis:** la del catálogo es la de intermedio; en tus listas, principiante hace una serie menos (mínimo 1) y experto una más. Los tiempos sin series (caminata, cardio) no cambian así.
+
+## Racha y seguimiento
+
+- Un día queda **parcial** (algunos ejercicios), **completo** (todos los de al menos una sesión; la versión mínima cuenta) o **extra** (completo y además otra sesión). El calentamiento no cuenta.
+- La racha son días seguidos con actividad, incluidas las sesiones libres. Un sábado o domingo sin actividad no la rompe, y el día de hoy todavía no.
+- El avance del plan cuenta las rutinas de lunes a viernes hechas dentro de su semana.
+- El avance guardado por la versión anterior (días marcados y notas) se conserva y aparece en el seguimiento.
 
 ## Instalarla en el teléfono
 
@@ -27,8 +66,12 @@ También: cronómetro con sonido y vibración opcionales, modo claro y oscuro au
 
 Todo se guarda en el `localStorage` del navegador (clave `rutina4sem.v1`), solo en ese dispositivo. No se envía a ningún lado. Borrar los datos del sitio en el navegador también los borra.
 
-- **Respaldo:** Ajustes › Exportar respaldo descarga `rutina-respaldo-AAAA-MM-DD.json` con tus listas, ejercicios propios e historial. **No incluye** el avance del plan de 4 semanas.
-- **Importar:** permite *Combinar* (agrega sin duplicar) o *Reemplazar* (quedan solo los datos del archivo). Un archivo inválido no cambia nada.
+- **Respaldo (versión 2):** Ajustes › Exportar respaldo descarga `rutina-respaldo-AAAA-MM-DD.json` con tus listas (también las del plan), ejercicios propios, historial, avance y notas del plan, fecha de inicio, semanas y nivel. No incluye el lugar elegido, el ajuste de sonido ni la sesión a medias.
+- **Importar:** muestra un resumen del archivo y permite elegir. Un archivo inválido no cambia nada.
+  - *Combinar:* une listas, ejercicios e historial sin duplicar y completa días y notas que falten. Tus listas del plan, inicio, semanas y nivel se quedan como están.
+  - *Reemplazar:* con un archivo versión 2, todo pasa a ser lo del archivo y se descarta la sesión del plan a medias. Con uno antiguo (versión 1) solo se reemplazan tus listas, ejercicios propios y sesiones libres; el plan no cambia.
+- **Borrar avance del plan** (Ajustes): quita las sesiones y los días del plan, las notas y las semanas extra. Las sesiones libres y las listas se conservan.
+- **Borrar listas y ejercicios propios:** quita tus listas, ejercicios propios y sesiones libres, y restaura las listas del plan.
 - La vibración funciona en Android; iPhone no permite vibrar desde páginas web.
 - El sonido en iPhone no suena si el interruptor lateral está en silencio.
 
@@ -37,13 +80,18 @@ Todo se guarda en el `localStorage` del navegador (clave `rutina4sem.v1`), solo 
 ```
 index.html              Estructura y estilos; carga js/app.js
 js/app.js               Arranque, rutas, catálogo y botón de actualizar
-js/vistas/              Pantallas: hoy, listas, biblioteca, ajustes y piezas comunes (ui.js)
-js/plan.js              Plan de 4 semanas
+js/vistas/              Pantallas: hoy (y hoy/), listas, biblioteca, seguimiento (Plan), ajustes y piezas comunes (ui.js)
 js/estado.js            Lectura y guardado de los datos
+js/semilla.js           Listas del plan, listas incluidas y conversión del avance antiguo
+js/agenda.js            Rutina de cada día y recuperación
+js/planContenido.js     Textos, series y minutos por semana y nivel
+js/niveles.js           Familias de progresión y adaptación por nivel
+js/dosis.js             Dosis en series
+js/adaptar.js           Equivalentes entre casa y gimnasio
+js/seguimiento.js       Estado de cada día, racha y sugerencia de nivel
 js/catalogo.js          Vocabularios y validación de ejercicios
 js/ordenador.js         Orden de los ejercicios de una lista
-js/adaptar.js           Equivalentes entre casa y gimnasio
-js/recomendar.js        Qué lista toca
+js/recomendar.js        Qué lista libre toca
 js/importar.js          Exportar, validar e importar respaldos
 js/temporizador.js      Cronómetro
 js/arte.js, fechas.js, rutas.js   Ilustraciones, fechas y rutas
@@ -89,6 +137,20 @@ Reglas (las comprueba `npm test`):
 - `dosis`: no vacía. Con `medida: "tiempo"` debe llevar `s` o `min` (por ejemplo `3×30 s`) para poder cronometrarla.
 - `equipo`: lista vacía si no necesita nada. Para `casa` solo se permite `silla`, `toalla`, `mochila`, `colchoneta`, `botellas`, `bolsas con peso`, `escalón`, `mesa`, `banda elástica` y `mancuernas`; para `ambos`, solo `silla`, `toalla` y `colchoneta`. Esas listas están en `tests/catalogo-real.test.js`.
 - `arte` (opcional): una clave existente de `js/arte.js`; sin ella se muestra un icono genérico.
+
+### Familias y niveles
+
+Para que un ejercicio cambie con el nivel, añade los dos campos:
+
+```json
+"familia": "sentadilla", "nivel": 3
+```
+
+- Van siempre juntos. `nivel`: 1 principiante, 2 intermedio, 3 experto.
+- Todos los miembros de una familia comparten músculo principal, `patron` y `lugar` (para el otro lugar, usa otra familia y enlaza con `equivalentes`).
+- Cada familia tiene al menos dos miembros. No hace falta cubrir los tres niveles: se usa el más cercano.
+- Las pruebas fijan los miembros de las familias del plan (`tests/catalogo-real.test.js`).
+- Los ejercicios propios pueden unirse a una familia compatible desde su formulario en Biblioteca.
 
 Las pruebas también exigen un mínimo de ejercicios por lugar y por músculo. Después de editar el catálogo, sube `VERSION` en `sw.js`.
 

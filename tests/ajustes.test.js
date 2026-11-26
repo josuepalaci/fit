@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_BYTES, nombreRespaldo, leerRespaldo, aplicarImportacion, borrarPropiosYListas, borrarAvancePlan, resumenTx } from "../js/vistas/ajustes.js";
+import { MAX_BYTES, nombreRespaldo, leerRespaldo, aplicarImportacion, borrarPropiosYListas, borrarAvancePlan, resumenTx, pierdeSesion, textoModo, detalleRespaldo } from "../js/vistas/ajustes.js";
 import { exportar } from "../js/importar.js";
 import { normalizarEstado } from "../js/estado.js";
 import { sembrar, migrarAvance, listaPlanOriginal, LISTAS_PLAN } from "../js/semilla.js";
@@ -151,4 +151,49 @@ test("borrarPropiosYListas deja solo las listas del plan originales y sus sesion
 test("resumenTx usa singular y plural", () => {
   assert.equal(resumenTx({ listas: 1, propios: 1 }), "1 lista, 1 ejercicio propio");
   assert.equal(resumenTx({ listas: 0, propios: 2 }), "0 listas, 2 ejercicios propios");
+});
+
+const conRutina = () => {
+  const e = conPlan();
+  e.sesionActiva = { listaId: "plan-fuerza-a", lugar: "casa", orden: ["silla"], sustituciones: {}, hechos: {}, inicio: "2026-11-25", rutina: { semana: 0, slot: 0 } };
+  return e;
+};
+
+test("reemplazar v2 descarta la sesión del plan aunque su lista siga; v1 y combinar la conservan", () => {
+  const v2 = datosDe(conPlan());
+  const estado = conRutina();
+  assert.equal(pierdeSesion(estado, v2, "reemplazar"), true);
+  assert.equal(aplicarImportacion(estado, v2, "reemplazar", ids).sesionDescartada, true);
+  assert.equal(estado.sesionActiva, null);
+  for (const [datos, modo] of [[v2, "combinar"], [datosV1(conPlan()), "reemplazar"], [datosV1(conPlan()), "combinar"]]) {
+    const e = conRutina();
+    assert.equal(pierdeSesion(e, datos, modo), false);
+    assert.equal(aplicarImportacion(e, datos, modo, ids).sesionDescartada, false);
+    assert.equal(e.sesionActiva.listaId, "plan-fuerza-a");
+  }
+});
+
+test("reemplazar v2 conserva la sesión libre si su lista viene en el archivo", () => {
+  const estado = conPlan();
+  assert.equal(pierdeSesion(estado, datosDe(conPlan()), "reemplazar"), false);
+  assert.equal(pierdeSesion({ ...estado, sesionActiva: null }, datosDe(estado), "reemplazar"), false);
+});
+
+test("textoModo dice qué se reemplaza según la versión del archivo", () => {
+  const v2 = textoModo(2, "reemplazar");
+  for (const t of [/listas del plan/, /historial/, /notas/, /inicio/, /semanas/, /nivel/]) assert.match(v2, t);
+  const v1 = textoModo(1, "reemplazar");
+  assert.match(v1, /respaldo antiguo/i);
+  assert.match(v1, /sesiones libres/);
+  assert.match(v1, /no cambian/);
+  assert.match(textoModo(2, "combinar"), /no se duplica/);
+  assert.match(textoModo(2, "combinar"), /nivel/);
+  assert.match(textoModo(1, "combinar"), /avance/);
+});
+
+test("detalleRespaldo resume sesiones y, en la versión 2, nivel y plan", () => {
+  assert.deepEqual(detalleRespaldo(datosDe(conPlan())),
+    ["Historial: 2 sesiones.", "Nivel Experto. Plan de 8 semanas desde el 2 nov 2026."]);
+  assert.deepEqual(detalleRespaldo(datosV1(nuevoEstado())),
+    ["Historial: 1 sesión.", "Es un respaldo antiguo: no trae el avance del plan ni el nivel."]);
 });
