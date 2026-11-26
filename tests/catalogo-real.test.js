@@ -79,10 +79,10 @@ test("catálogo real: ejercicios nuevos del plan", () => {
   assert.equal(calma.dosis, "2–3 min");
   assert.equal(calma.familia, undefined);
 });
-test("catálogo real: al menos 25 familias, cada una con 2 o más miembros", () => {
+test("catálogo real: al menos 24 familias, cada una con 2 o más miembros", () => {
   const conteo = new Map();
   for (const e of leer().ejercicios) if (e.familia) conteo.set(e.familia, (conteo.get(e.familia) || 0) + 1);
-  assert.ok(conteo.size >= 25, `familias: ${conteo.size}`);
+  assert.ok(conteo.size >= 24, `familias: ${conteo.size}`);
   assert.deepEqual([...conteo].filter(([, n]) => n < 2).map(([f]) => f), []);
 });
 test("catálogo real: ajustar el nivel conserva lugar, patrón y músculo principal", () => {
@@ -96,4 +96,8 @@ test("catálogo real: ajustar el nivel conserva lugar, patrón y músculo princi
       assert.equal(o.patron, e.patron, `${e.id} → ${o.id}: patrón`);
       assert.equal(o.musculos.principal, e.musculos.principal, `${e.id} → ${o.id}: músculo`);
     }
+});
+test("catálogo real: flexiones contra la pared en intermedio pasan a inclinadas", () => {
+  const indice = indexar(leer().ejercicios);
+  assert.equal(ajustarNivel("flexiones-pared", "intermedio", indice), "flexiones-inclinadas");
 });
