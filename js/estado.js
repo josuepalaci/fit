@@ -9,17 +9,21 @@ function lista(x, campo) {
   return Array.isArray(x) ? x.filter(function (e) { return e && typeof e === "object" && e[campo] != null && e[campo] !== ""; }) : [];
 }
 
-/* Cada sesión sin id recibe "s-"+fecha+"-"+n (el primer n libre, en el orden del historial), así
-   los mismos datos dan siempre los mismos ids. Sin "completa": true si no hay total previsto. */
-function identificarSesiones(historial) {
-  const usados = new Set(historial.map(function (s) { return s.id; }));
+/* Cada sesión sin id, o con el id de una sesión anterior, recibe "s-"+fecha+"-"+n (el primer n libre,
+   en el orden del historial), así los mismos datos dan siempre los mismos ids. Sin "completa": true si
+   no hay total previsto. Cambia las sesiones en el sitio. */
+const idValido = function (id) { return typeof id === "string" && id !== ""; };
+export function identificarSesiones(historial) {
+  const usados = new Set(historial.map(function (s) { return s.id; }).filter(idValido));
+  const vistos = new Set();
   historial.forEach(function (s) {
-    if (typeof s.id !== "string" || s.id === "") {
+    if (!idValido(s.id) || vistos.has(s.id)) {
       let n = 1;
       while (usados.has("s-" + s.fecha + "-" + n)) n++;
       s.id = "s-" + s.fecha + "-" + n;
       usados.add(s.id);
     }
+    vistos.add(s.id);
     if (typeof s.completa !== "boolean") {
       s.completa = !Number.isFinite(s.total) || (Array.isArray(s.hechos) ? s.hechos.length : 0) >= s.total;
     }

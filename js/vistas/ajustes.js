@@ -1,7 +1,8 @@
 /* Ajustes: cómo se cruzan el plan y las listas, respaldo (exportar e importar) y borrado de datos.
    Las funciones puras de arriba se prueban en Node; la vista empieza en montar(). */
 import { exportar, validarArchivo, reemplazar, combinar } from "../importar.js";
-import { borrarAvance, refrescarPlan } from "../plan.js";
+import { refrescarPlan } from "../plan.js";
+import { listaPlanOriginal, LISTAS_PLAN } from "../semilla.js";
 import { parseIso } from "../fechas.js";
 import { el, confirmar, avisar, guardarOAvisar, grupoOpciones, idUnico } from "./ui.js";
 import { nEjercicios } from "./listas.js";
@@ -32,17 +33,16 @@ const nSesiones = (n) => n + (n === 1 ? " sesión" : " sesiones");
 /* "2 listas, 1 ejercicio propio" */
 export function resumenTx(n) { return nListas(n.listas) + ", " + nPropios(n.propios); }
 
-/* Importa sobre el mismo objeto estado (el almacén y el plan guardan esa referencia). Solo cambia listas,
-   propios, historial y, si al reemplazar desaparece su lista, la sesión en curso. Se calcula todo antes de
-   escribir: si algo falla, no cambia nada. Devuelve cuánto quedó (reemplazar) o cuánto se agregó (combinar). */
+/* Importa sobre el mismo objeto estado (el almacén y el plan guardan esa referencia). Cambia listas,
+   propios, historial, el avance del plan (days, notes, start, weeks, level, según el modo y la versión) y,
+   si al reemplazar desaparece su lista, la sesión en curso. Se calcula todo antes de escribir: si algo
+   falla, no cambia nada. Devuelve cuánto quedó (reemplazar) o cuánto se agregó (combinar). */
 export function aplicarImportacion(estado, datos, modo, idsCatalogo) {
   const sumar = modo === "combinar";
   const r = (sumar ? combinar : reemplazar)(estado, datos, idsCatalogo);
   const cuenta = (k) => r[k].length - (sumar ? (estado[k] || []).length : 0);
   const n = { listas: cuenta("listas"), propios: cuenta("propios"), sesiones: cuenta("historial"), sesionDescartada: false };
-  estado.listas = r.listas;
-  estado.propios = r.propios;
-  estado.historial = r.historial;
+  for (const k of ["listas", "propios", "historial", "days", "notes", "start", "weeks", "level"]) estado[k] = r[k];
   const s = estado.sesionActiva;
   if (!sumar && s && !estado.listas.some((l) => l.id === s.listaId)) {
     estado.sesionActiva = null;
@@ -51,10 +51,22 @@ export function aplicarImportacion(estado, datos, modo, idsCatalogo) {
   return n;
 }
 
-export function borrarPropiosYListas(estado) {
-  estado.listas = [];
+/* Quita las sesiones del plan, los días y las notas, y vuelve a 4 semanas; también la sesión en curso si es
+   de una rutina del plan. Las listas, las sesiones libres y las migraciones hechas se conservan. */
+export function borrarAvancePlan(estado) {
+  estado.historial = (estado.historial || []).filter((s) => s.origen !== "plan");
+  estado.days = {};
+  estado.notes = {};
+  estado.weeks = 4;
+  if (estado.sesionActiva && estado.sesionActiva.rutina) estado.sesionActiva = null;
+}
+
+/* Quita las listas propias, los ejercicios propios, las sesiones libres y la sesión en curso, y deja las
+   listas del plan como vienen. El avance del plan no se toca. */
+export function borrarPropiosYListas(estado, ahora) {
+  estado.listas = LISTAS_PLAN.map((l) => listaPlanOriginal(l.id, ahora));
   estado.propios = [];
-  estado.historial = [];
+  estado.historial = (estado.historial || []).filter((s) => s.origen !== "lista");
   estado.sesionActiva = null;
 }
 
@@ -272,14 +284,14 @@ export function montar(contenedor, ctx) {
     borrado("Borrar avance del plan",
       "Borra los días marcados y las notas del plan, y lo deja en 4 semanas. Tus listas no se tocan.",
       () => {
-        borrarAvance(estado);
+        borrarAvancePlan(estado);
         guardarOAvisar(almacen, "Avance del plan borrado.");
         refrescarPlan();
       }),
     borrado("Borrar listas y ejercicios propios",
       "Borra tus listas, tus ejercicios propios, el historial de sesiones y la sesión en curso. El avance del plan no se toca.",
       () => {
-        borrarPropiosYListas(estado);
+        borrarPropiosYListas(estado, Date.now());
         guardarOAvisar(almacen, "Listas y ejercicios propios borrados.");
         ctx.actualizarIndice();
         lectura++;

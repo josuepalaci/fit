@@ -6,21 +6,23 @@ const prop = (id, nombre) => ({ id, nombre: nombre || id, musculos: { principal:
 const lista = (id, ejercicios, extra) => Object.assign({ id, nombre: id, categoria: "Pecho", lugar: "casa", ejercicios, ordenAuto: true, creada: 1 }, extra || {});
 const ses = (fecha, listaId) => ({ fecha, listaId, categoria: "Pecho", lugar: "casa", hechos: [], origen: "lista" });
 const base = () => ({
-  start: "2026-01-01", days: { a: { x: 1 } }, notes: { n: "t" }, weeks: 4, level: "medio", alert: null,
+  start: "2026-01-01", days: { a: { x: 1 } }, notes: { n: "t" }, weeks: 4, level: "intermedio", alert: null,
   listas: [lista("l1", ["u-banca"])], propios: [prop("u-banca", "Banca")], historial: [ses("2026-11-01", "l1")],
   sesionActiva: { z: 1 }, ajustes: { planYListas: "separados", lugar: "casa" }, extra: 5,
 });
 const CAT = new Set(["flexiones"]);
 
-test("exportar devuelve solo las claves esperadas", () => {
+test("exportar devuelve la versión 2 con todo el historial y el avance", () => {
   const e = base();
   e.historial.push({ fecha: "2026-11-02", listaId: null, categoria: "x", lugar: "casa", hechos: [], origen: "plan" });
   const r = exportar(e, "2026-11-25");
-  assert.deepEqual(Object.keys(r), ["app", "version", "exportado", "listas", "propios", "historial"]);
+  assert.deepEqual(Object.keys(r), ["app", "version", "exportado", "listas", "propios", "historial", "days", "notes", "start", "weeks", "level"]);
   assert.equal(r.app, "rutina");
-  assert.equal(r.version, 1);
+  assert.equal(r.version, 2);
   assert.equal(r.exportado, "2026-11-25");
-  assert.equal(r.historial.length, 1);
+  assert.equal(r.historial.length, 2);
+  assert.deepEqual(r.days, e.days);
+  assert.deepEqual(r.notes, e.notes);
 });
 
 test("validarArchivo rechaza lo inválido", () => {
@@ -28,7 +30,7 @@ test("validarArchivo rechaza lo inválido", () => {
   assert.equal(validarArchivo([]).ok, false);
   assert.equal(validarArchivo("x").ok, false);
   assert.equal(validarArchivo({ app: "otra", version: 1 }).ok, false);
-  const v = validarArchivo({ app: "rutina", version: 2, listas: [], propios: [], historial: [] });
+  const v = validarArchivo({ app: "rutina", version: 3, listas: [], propios: [], historial: [] });
   assert.equal(v.ok, false);
   assert.ok(v.error.includes("versión"));
   assert.equal(validarArchivo({ app: "rutina", version: 1, listas: "x", propios: [], historial: [] }).ok, false);
@@ -222,4 +224,224 @@ test("validarArchivo rechaza sesiones de plan y conserva las de listas ausentes"
   for (const fn of [combinar, reemplazar]) {
     assert.ok(fn(base(), v.datos, CAT).historial.some(h => h.listaId === "borrada"));
   }
+});
+
+/* ---------- versión 2 ---------- */
+import { normalizarEstado } from "../js/estado.js";
+import { sembrar, migrarAvance, listaPlanOriginal, LISTAS_PLAN } from "../js/semilla.js";
+
+const conPlan = () => {
+  const e = normalizarEstado({
+    start: "2026-11-02", days: { 0: { done: true, energy: 4, effort: 5 }, 2: { done: true, min: true } }, notes: { 0: "bien" },
+    weeks: 8, level: "intermedio", alert: false,
+    propios: [prop("u-banca", "Banca")],
+    historial: [{ fecha: "2026-11-20", listaId: "l1", categoria: "Pecho", lugar: "casa", hechos: ["u-banca"], origen: "lista" }],
+  }, "2026-11-02");
+  sembrar(e, 7);
+  e.listas.push(lista("l1", ["u-banca"]));
+  migrarAvance(e);
+  return e;
+};
+const ida = (e) => JSON.parse(JSON.stringify(exportar(e, "2026-11-25")));
+const v2 = (cambios) => Object.assign(ida(conPlan()), cambios);
+const SALDO = ["listas", "propios", "historial", "days", "notes", "start", "weeks", "level"];
+const sesV2 = (id, fecha, listaId, extra) => Object.assign({ id, fecha, listaId, categoria: "Pecho", lugar: "casa", hechos: [], total: 2, completa: false, origen: "lista" }, extra || {});
+const rechazaV2 = (cambios, patron) => {
+  const r = validarArchivo(v2(cambios));
+  assert.equal(r.ok, false, JSON.stringify(cambios));
+  assert.match(r.error, patron);
+};
+
+test("v2: ida y vuelta de un estado con plan", () => {
+  const e = conPlan();
+  const v = validarArchivo(ida(e));
+  assert.equal(v.ok, true, v.error);
+  assert.equal(v.datos.version, 2);
+  const vacio = normalizarEstado({}, "2030-01-06");
+  const r = reemplazar(vacio, v.datos, CAT);
+  const x = ida(e);
+  for (const k of SALDO) assert.deepEqual(r[k], k === "historial" ? x.historial : e[k], k);
+  assert.ok(r.historial.some((s) => s.origen === "plan"));
+  assert.deepEqual(ida(r), x);
+});
+
+test("v2: exportar normaliza sesiones sin id, total ni completa y siempre pasa la validación", () => {
+  const e = conPlan();
+  e.historial.push({ fecha: "2026-11-20", listaId: "l1", categoria: "Pecho", lugar: "casa", hechos: ["u-banca"], origen: "lista" });
+  e.historial.push({ id: e.historial[0].id, fecha: "2026-11-20", listaId: "l1", categoria: "Pecho", lugar: "casa", hechos: [], origen: "lista" });
+  const antes = JSON.stringify(e);
+  const x = exportar(e, "2026-11-25");
+  assert.equal(JSON.stringify(e), antes);
+  assert.equal(new Set(x.historial.map((s) => s.id)).size, x.historial.length);
+  for (const s of x.historial) {
+    assert.ok(typeof s.id === "string" && s.id);
+    assert.equal(typeof s.completa, "boolean");
+    assert.ok(Number.isFinite(s.total));
+  }
+  assert.deepEqual(exportar(e, "2026-11-25"), x);
+  assert.equal(validarArchivo(JSON.parse(JSON.stringify(x))).ok, true);
+});
+
+test("v1: se acepta y no toca el avance ni las listas y sesiones del plan locales", () => {
+  const e = conPlan();
+  e.listas[0].nombre = "Mi fuerza A";
+  const editada = listaPlanOriginal("plan-fuerza-a", 1);
+  editada.ejercicios = ["flexiones"];
+  const datos = validarArchivo(archivo({ listas: [editada, lista("l9", [])], historial: [ses("2026-11-21", "l9")] }));
+  assert.equal(datos.ok, true, datos.error);
+  for (const fn of [reemplazar, combinar]) {
+    const r = fn(e, datos.datos, CAT);
+    for (const k of ["days", "notes", "start", "weeks", "level"]) assert.deepEqual(r[k], e[k], k);
+    assert.deepEqual(r.listas.filter((l) => l.grupo === "plan"), e.listas.filter((l) => l.grupo === "plan"));
+    assert.deepEqual(r.historial.filter((s) => s.origen === "plan"), e.historial.filter((s) => s.origen === "plan"));
+    assert.ok(r.listas.some((l) => l.id === "l9"));
+    assert.ok(r.historial.every((s) => typeof s.id === "string" && s.id && typeof s.completa === "boolean"));
+    assert.equal(new Set(r.historial.map((s) => s.id)).size, r.historial.length);
+  }
+});
+
+test("v2: dos sesiones del mismo día y lista sobreviven a combinar, y combinar dos veces no duplica", () => {
+  const e = conPlan();
+  const local = ida(e).historial.find((s) => s.origen === "lista");
+  const datos = validarArchivo(v2({
+    historial: [
+      sesV2("s-2026-11-24-1", "2026-11-24", "l1"), sesV2("s-2026-11-24-2", "2026-11-24", "l1", { hechos: ["u-banca"] }),
+      sesV2(local.id, local.fecha, "l1", { hechos: ["otro"] }), JSON.parse(JSON.stringify(local)),
+    ],
+  }));
+  assert.equal(datos.ok, true, datos.error);
+  const uno = combinar(e, datos.datos, CAT);
+  assert.equal(uno.historial.length, e.historial.length + 3);
+  assert.equal(uno.historial.filter((s) => s.fecha === "2026-11-24").length, 2);
+  assert.equal(new Set(uno.historial.map((s) => s.id)).size, uno.historial.length);
+  const dos = combinar(uno, datos.datos, CAT);
+  for (const k of SALDO) assert.deepEqual(dos[k], uno[k], k);
+  /* el respaldo propio, sin total en las sesiones locales, tampoco duplica */
+  const propio = combinar(e, validarArchivo(ida(e)).datos, CAT);
+  assert.equal(propio.historial.length, e.historial.length);
+  assert.deepEqual(propio.historial.map((s) => s.id), e.historial.map((s) => s.id));
+});
+
+test("v2: la lista del plan editada localmente no se pisa al combinar y sí al reemplazar", () => {
+  const e = conPlan();
+  e.listas.find((l) => l.id === "plan-fuerza-a").ejercicios = ["mio"];
+  const archivo2 = validarArchivo(ida(conPlan())).datos;
+  const c = combinar(e, archivo2, CAT);
+  assert.deepEqual(c.listas.find((l) => l.id === "plan-fuerza-a").ejercicios, ["mio"]);
+  assert.equal(c.listas.filter((l) => l.grupo === "plan").length, 6);
+  assert.ok(!c.listas.some((l) => /^plan-.*-\d+$/.test(l.id)));
+  const r = reemplazar(e, archivo2, CAT);
+  assert.deepEqual(r.listas.find((l) => l.id === "plan-fuerza-a").ejercicios, LISTAS_PLAN[0].ejercicios);
+});
+
+test("v2: combinar completa días y notas ausentes y conserva inicio, semanas y nivel locales", () => {
+  const e = conPlan();
+  const datos = validarArchivo(v2({ days: { 0: { done: false }, 5: { done: true } }, notes: { 0: "otra", 1: "nueva" }, start: "2026-01-05", weeks: 12, level: "experto" }));
+  assert.equal(datos.ok, true, datos.error);
+  const r = combinar(e, datos.datos, CAT);
+  assert.deepEqual(r.days, { ...e.days, 5: { done: true } });
+  assert.deepEqual(r.notes, { 0: "bien", 1: "nueva" });
+  assert.deepEqual([r.start, r.weeks, r.level], [e.start, e.weeks, e.level]);
+});
+
+test("v2: reemplazar con un archivo sin listas del plan las restaura originales", () => {
+  const datos = validarArchivo(v2({ listas: [lista("l1", [])] }));
+  assert.equal(datos.ok, true, datos.error);
+  const r = reemplazar(conPlan(), datos.datos, CAT);
+  assert.deepEqual(r.listas.filter((l) => l.grupo === "plan").map((l) => l.id), LISTAS_PLAN.map((l) => l.id));
+});
+
+test("v2: rechaza avance, nivel y secciones inválidos", () => {
+  rechazaV2({ weeks: 99 }, /weeks/);
+  rechazaV2({ weeks: 3 }, /weeks/);
+  rechazaV2({ weeks: 4.5 }, /weeks/);
+  rechazaV2({ level: "medio" }, /level/);
+  rechazaV2({ start: "2026-02-30" }, /start/);
+  rechazaV2({ days: [] }, /days/);
+  rechazaV2({ days: { 0: 1 } }, /days/);
+  rechazaV2({ days: { 0: null } }, /days/);
+  rechazaV2({ notes: { 0: 3 } }, /notes/);
+  rechazaV2({ notes: null }, /notes/);
+});
+
+test("v2: valida cada sesión del historial", () => {
+  const malos = {
+    id: ["", 3, undefined], fecha: ["2026-02-30"], listaId: [3], categoria: [null], lugar: ["ambos"], hechos: [[1]],
+    total: [undefined, "2", -1, NaN], completa: [undefined, "si"], origen: ["otro"], nivel: ["medio", 2],
+    energia: ["4"], esfuerzo: ["5"], minima: ["si"], rutina: [null, 3, { semana: -1, slot: 0 }, { semana: 0, slot: 7 }, { semana: 0 }],
+  };
+  for (const [campo, valores] of Object.entries(malos)) {
+    for (const v of valores) rechazaV2({ historial: [sesV2("a", "2026-11-01", "l1", { [campo]: v })] }, new RegExp("historial 1.*" + campo));
+  }
+  const bueno = sesV2("a", "2026-11-01", null, { origen: "plan", nivel: "experto", energia: 3, esfuerzo: 6, minima: true, rutina: { semana: 2, slot: 6 } });
+  assert.equal(validarArchivo(v2({ historial: [bueno] })).ok, true);
+});
+
+test("listas: grupo solo del plan y en sus ids; fijados y dosis válidos; ids del plan reservados", () => {
+  for (const fn of [archivo, v2]) {
+    const no = (listas, patron) => {
+      const r = validarArchivo(fn({ listas }));
+      assert.equal(r.ok, false, JSON.stringify(listas));
+      assert.match(r.error, patron);
+    };
+    no([lista("l1", [], { grupo: "plan" })], /lista 1.*grupo/);
+    no([lista("plan-fuerza-a", [])], /lista 1.*grupo/);
+    no([Object.assign(listaPlanOriginal("plan-minima", 1), { grupo: "otro" })], /lista 1.*grupo/);
+    no([listaPlanOriginal("plan-caminata", 1), listaPlanOriginal("plan-caminata", 1)], /lista 2/);
+    no([lista("l1", [], { fijados: "x" })], /lista 1.*fijados/);
+    no([lista("l1", [], { fijados: [1] })], /lista 1.*fijados/);
+    no([lista("l1", [], { dosis: [] })], /lista 1.*dosis/);
+    no([lista("l1", [], { dosis: { a: "" } })], /lista 1.*dosis/);
+    no([lista("l1", [], { dosis: { a: 3 } })], /lista 1.*dosis/);
+    for (const k of ["__proto__", "constructor", "prototype"]) {
+      no([JSON.parse('{"id":"l1","nombre":"l","categoria":"","lugar":"casa","ejercicios":[],"ordenAuto":true,"creada":1,"dosis":{"' + k + '":"1×5"}}')], /dosis/);
+    }
+    const ok = validarArchivo(fn({ listas: [listaPlanOriginal("plan-minima", 1), lista("l1", ["a"], { fijados: ["a"], dosis: { a: "2×8" } })] }));
+    assert.equal(ok.ok, true, ok.error);
+  }
+});
+
+test("propios: familia texto y nivel 1 a 3", () => {
+  const malos = { familia: [3, null], nivel: [0, 4, 1.5, "2"] };
+  for (const [campo, valores] of Object.entries(malos)) {
+    for (const v of valores) rechaza({ propios: [Object.assign(prop("u-a"), { [campo]: v })] }, new RegExp("ejercicio propio 1.*" + campo));
+  }
+  assert.equal(validarArchivo(archivo({ propios: [Object.assign(prop("u-a"), { familia: "sentadilla", nivel: 2 })] })).ok, true);
+});
+
+test("ninguna importación contamina prototipos", () => {
+  const malos = [
+    '{"days":{"__proto__":{"done":true}}}',
+    '{"days":{"0":{"__proto__":{"x":1}}}}',
+    '{"notes":{"constructor":"x"}}',
+    '{"historial":[{"id":"a","fecha":"2026-11-01","listaId":null,"categoria":"","lugar":"casa","hechos":[],"total":0,"completa":true,"origen":"lista","__proto__":{"x":1}}]}',
+    '{"propios":[{"id":"__proto__","nombre":"x","musculos":{"principal":"pecho","secundarios":[]},"tipo":"compuesto","lugar":"casa","equipo":[],"patron":"empuje-horizontal","equivalentes":[],"medida":"reps","dosis":"3x10","instrucciones":""}]}',
+  ];
+  for (const m of malos) {
+    const r = validarArchivo(Object.assign(ida(conPlan()), JSON.parse(m)));
+    assert.equal(r.ok, false, m);
+    assert.ok(r.error.length > 10);
+  }
+  const v1 = JSON.parse('{"app":"rutina","version":1,"listas":[],"propios":[],"historial":[{"fecha":"2026-11-01","listaId":null,"categoria":"","lugar":"casa","hechos":[],"origen":"lista","__proto__":{"polucion":1}}]}');
+  assert.equal(validarArchivo(v1).ok, false);
+  assert.equal({}.polucion, undefined);
+  assert.equal({}.x, undefined);
+});
+
+test("v2: ids repetidos en el archivo se reasignan y nada muta la entrada", () => {
+  const e = conPlan();
+  e.start = "2026-11-2";
+  const x = ida(e);
+  assert.equal(x.start, "2026-11-02");
+  x.historial = [sesV2("a", "2026-11-01", "l1"), sesV2("a", "2026-11-02", "l1")];
+  const v = validarArchivo(x);
+  assert.equal(v.ok, true, v.error);
+  const copiaE = JSON.stringify(e), copiaD = JSON.stringify(v.datos);
+  for (const fn of [reemplazar, combinar]) {
+    const r = fn(e, v.datos, CAT);
+    assert.equal(new Set(r.historial.map((s) => s.id)).size, r.historial.length);
+    assert.equal(JSON.stringify(e), copiaE);
+    assert.equal(JSON.stringify(v.datos), copiaD);
+  }
+  assert.deepEqual(reemplazar(e, v.datos, CAT).historial.map((s) => s.id), ["a", "s-2026-11-02-1"]);
 });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLAVE, normalizarEstado, crearAlmacen } from "../js/estado.js";
+import { CLAVE, normalizarEstado, crearAlmacen, identificarSesiones } from "../js/estado.js";
 
 const D = "2026-11-23";
 const AJ = { planYListas: "separados", lugar: "casa" };
@@ -73,6 +73,19 @@ test("historial: las sesiones sin id reciben uno único y estable, y completa", 
   assert.deepEqual(normalizarEstado(raw(), D).historial, h);
   assert.deepEqual(normalizarEstado(JSON.parse(JSON.stringify({ historial: h })), D).historial, h);
   assert.deepEqual(h[0].hechos, ["x"]);
+});
+
+test("historial: un id repetido o no textual se reasigna, el primero se conserva", () => {
+  const raw = () => ({ historial: [
+    { id: "x", fecha: "2026-11-20", hechos: [] },
+    { id: "x", fecha: "2026-11-20", hechos: [] },
+    { id: 5, fecha: "2026-11-21", hechos: [] },
+    { id: "s-2026-11-20-1", fecha: "2026-11-20", hechos: [] }
+  ] });
+  const h = normalizarEstado(raw(), D).historial;
+  assert.deepEqual(h.map((s) => s.id), ["x", "s-2026-11-20-2", "s-2026-11-21-1", "s-2026-11-20-1"]);
+  assert.deepEqual(normalizarEstado(raw(), D).historial, h);
+  assert.deepEqual(identificarSesiones(raw().historial), h);
 });
 
 test("migraciones: objeto; se conserva el que hay", () => {

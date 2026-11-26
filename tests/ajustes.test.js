@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_BYTES, nombreRespaldo, leerRespaldo, aplicarImportacion, borrarPropiosYListas, resumenTx } from "../js/vistas/ajustes.js";
-import { borrarAvance } from "../js/plan.js";
+import { MAX_BYTES, nombreRespaldo, leerRespaldo, aplicarImportacion, borrarPropiosYListas, borrarAvancePlan, resumenTx } from "../js/vistas/ajustes.js";
 import { exportar } from "../js/importar.js";
+import { normalizarEstado } from "../js/estado.js";
+import { sembrar, migrarAvance, listaPlanOriginal, LISTAS_PLAN } from "../js/semilla.js";
 
 const propio = (id, o) => ({
   id, nombre: id, musculos: { principal: "core", secundarios: [] }, tipo: "core", lugar: "ambos", patron: "core-estatico",
@@ -10,15 +11,27 @@ const propio = (id, o) => ({
 });
 const lista = (id, ejercicios) => ({ id, nombre: id, categoria: "Pierna", lugar: "casa", ejercicios, ordenAuto: true, creada: 1 });
 const sesion = (listaId) => ({ fecha: "2026-11-20", listaId, categoria: "Pierna", lugar: "casa", hechos: ["silla"], origen: "lista" });
-const nuevoEstado = () => ({
+const nuevoEstado = () => normalizarEstado({
   days: { 0: { done: true } }, notes: { 0: "n" }, weeks: 8, level: "experto", start: "2026-11-02", alert: false,
   ajustes: { planYListas: "juntos", lugar: "gimnasio" },
   listas: [lista("l-a", ["u-x", "silla"])], propios: [propio("u-x")], historial: [sesion("l-a")],
   sesionActiva: { listaId: "l-a", lugar: "casa", orden: ["silla"], sustituciones: {}, hechos: {}, inicio: "2026-11-25" }
-});
+}, "2026-11-02");
+const conPlan = () => {
+  const e = nuevoEstado();
+  sembrar(e, 3);
+  migrarAvance(e);
+  return e;
+};
 const ids = new Set(["silla"]);
 const planDe = (e) => JSON.stringify([e.days, e.notes, e.weeks, e.level, e.start, e.alert, e.ajustes]);
 const datosDe = (e) => leerRespaldo(JSON.stringify(exportar(e, "2026-11-25"))).datos;
+/* el mismo respaldo con el formato de la versión 1 */
+const datosV1 = (e) => {
+  const x = exportar(e, "2026-11-25");
+  return leerRespaldo(JSON.stringify({ app: "rutina", version: 1, exportado: x.exportado, listas: x.listas, propios: x.propios,
+    historial: x.historial.filter((s) => s.origen === "lista") })).datos;
+};
 
 test("nombreRespaldo lleva la fecha", () => {
   assert.equal(nombreRespaldo("2026-11-25"), "rutina-respaldo-2026-11-25.json");
@@ -45,34 +58,36 @@ test("leerRespaldo rechaza con motivo texto cualquiera, JSON ajeno y archivos en
   assert.equal(leerRespaldo(profundo).ok, false);
 });
 
-test("reemplazar escribe en el mismo objeto y no toca el plan ni los ajustes", () => {
+test("reemplazar v1 escribe en el mismo objeto y no toca el plan ni los ajustes", () => {
   const origen = nuevoEstado();
-  const datos = datosDe(origen);
+  const datos = datosV1(origen);
   const estado = nuevoEstado();
   borrarPropiosYListas(estado);
   const plan = planDe(estado);
   const ref = estado;
   const r = aplicarImportacion(estado, datos, "reemplazar", ids);
   assert.equal(estado, ref);
-  assert.deepEqual(estado.listas, origen.listas);
+  assert.deepEqual(estado.listas.filter((l) => !l.grupo), origen.listas);
+  assert.equal(estado.listas.filter((l) => l.grupo === "plan").length, 6);
   assert.deepEqual(estado.propios, origen.propios);
-  assert.deepEqual(estado.historial, origen.historial);
+  /* el respaldo lleva las sesiones completas (con total) */
+  assert.deepEqual(estado.historial, exportar(origen, "x").historial);
   assert.equal(planDe(estado), plan);
-  assert.deepEqual(r, { listas: 1, propios: 1, sesiones: 1, sesionDescartada: false });
+  assert.deepEqual(r, { listas: 7, propios: 1, sesiones: 1, sesionDescartada: false });
 });
 
 test("reemplazar descarta la sesión activa solo si su lista desaparece", () => {
   const conserva = nuevoEstado();
-  assert.equal(aplicarImportacion(conserva, datosDe(nuevoEstado()), "reemplazar", ids).sesionDescartada, false);
+  assert.equal(aplicarImportacion(conserva, datosV1(nuevoEstado()), "reemplazar", ids).sesionDescartada, false);
   assert.equal(conserva.sesionActiva.listaId, "l-a");
   const otra = { ...nuevoEstado(), listas: [lista("l-b", [])], historial: [] };
   const estado = nuevoEstado();
-  assert.equal(aplicarImportacion(estado, datosDe(otra), "reemplazar", ids).sesionDescartada, true);
+  assert.equal(aplicarImportacion(estado, datosV1(otra), "reemplazar", ids).sesionDescartada, true);
   assert.equal(estado.sesionActiva, null);
 });
 
 test("combinar dos veces no duplica y cuenta solo lo agregado", () => {
-  const otra = { listas: [lista("l-b", [])], propios: [propio("u-y")], historial: [sesion("l-b")] };
+  const otra = normalizarEstado({ listas: [lista("l-b", [])], propios: [propio("u-y")], historial: [sesion("l-b")] }, "2026-11-02");
   const datos = datosDe(otra);
   const estado = nuevoEstado();
   const plan = planDe(estado);
@@ -83,19 +98,54 @@ test("combinar dos veces no duplica y cuenta solo lo agregado", () => {
   assert.equal(planDe(estado), plan);
 });
 
-test("borrarPropiosYListas borra listas, propios, historial y sesión, y nada del plan", () => {
-  const estado = nuevoEstado();
-  const plan = planDe(estado);
-  borrarPropiosYListas(estado);
-  assert.deepEqual([estado.listas, estado.propios, estado.historial, estado.sesionActiva], [[], [], [], null]);
-  assert.equal(planDe(estado), plan);
+test("reemplazar v2 copia también el avance, el inicio, las semanas y el nivel", () => {
+  const origen = conPlan();
+  const estado = normalizarEstado({}, "2030-01-07");
+  const ref = estado;
+  const n = aplicarImportacion(estado, datosDe(origen), "reemplazar", ids);
+  assert.equal(estado, ref);
+  for (const k of ["listas", "propios", "days", "notes", "start", "weeks", "level"]) assert.deepEqual(estado[k], origen[k], k);
+  assert.deepEqual(estado.historial, exportar(origen, "x").historial);
+  assert.equal(n.sesiones, origen.historial.length);
 });
 
-test("borrarAvance borra días, notas y semanas, y nada de las listas", () => {
-  const estado = nuevoEstado();
-  const resto = nuevoEstado();
-  borrarAvance(estado);
-  assert.deepEqual(estado, { ...resto, days: {}, notes: {}, weeks: 4 });
+test("combinar v2 completa días y notas sin cambiar inicio, semanas ni nivel", () => {
+  const estado = conPlan();
+  const otra = conPlan();
+  Object.assign(otra, { days: { 9: { done: true } }, notes: { 0: "otra", 3: "nueva" }, weeks: 20, level: "principiante", start: "2026-01-05" });
+  aplicarImportacion(estado, datosDe(otra), "combinar", ids);
+  assert.deepEqual(estado.days, { 0: { done: true }, 9: { done: true } });
+  assert.deepEqual(estado.notes, { 0: "n", 3: "nueva" });
+  assert.deepEqual([estado.weeks, estado.level, estado.start], [8, "experto", "2026-11-02"]);
+});
+
+test("borrarAvancePlan quita sesiones del plan, días, notas y la sesión de una rutina; conserva listas y migraciones", () => {
+  const estado = conPlan();
+  estado.sesionActiva.rutina = { semana: 0, slot: 1 };
+  const listas = JSON.stringify(estado.listas);
+  borrarAvancePlan(estado);
+  assert.deepEqual([estado.days, estado.notes, estado.weeks, estado.sesionActiva], [{}, {}, 4, null]);
+  assert.ok(estado.historial.length === 1 && estado.historial.every((s) => s.origen === "lista"));
+  assert.deepEqual(estado.migraciones, { avance: true });
+  assert.equal(JSON.stringify(estado.listas), listas);
+  assert.equal(migrarAvance(estado), false);
+  const libre = conPlan();
+  borrarAvancePlan(libre);
+  assert.equal(libre.sesionActiva.listaId, "l-a");
+});
+
+test("borrarPropiosYListas deja solo las listas del plan originales y sus sesiones, y nada del avance", () => {
+  const estado = conPlan();
+  estado.listas.find((l) => l.id === "plan-fuerza-a").ejercicios = ["u-x"];
+  const plan = planDe(estado);
+  const delPlan = estado.historial.filter((s) => s.origen === "plan");
+  borrarPropiosYListas(estado, 9);
+  assert.deepEqual(estado.listas, LISTAS_PLAN.map((l) => listaPlanOriginal(l.id, 9)));
+  assert.deepEqual([estado.propios, estado.sesionActiva], [[], null]);
+  assert.deepEqual(estado.historial, delPlan);
+  assert.ok(delPlan.length > 0);
+  assert.equal(planDe(estado), plan);
+  assert.equal(estado.sembradas, true);
 });
 
 test("resumenTx usa singular y plural", () => {
