@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validarCatalogo, MUSCULOS, PATRONES } from "../js/catalogo.js";
+import { validarCatalogo, indexar, MUSCULOS, PATRONES } from "../js/catalogo.js";
+import { ajustarNivel, NUMERO_DE_NIVEL } from "../js/niveles.js";
 import { segundosDe } from "../js/temporizador.js";
 
 const leer = () => JSON.parse(readFileSync(new URL("../data/ejercicios.json", import.meta.url), "utf8"));
@@ -46,4 +47,53 @@ test("catálogo real: casa y ambos solo piden equipo que suele haber en casa", (
   const malos = leer().ejercicios.flatMap((e) =>
     e.equipo.filter((q) => permitido[e.lugar] && !permitido[e.lugar].includes(q)).map((q) => `${e.id} (${e.lugar}): ${q}`));
   assert.deepEqual(malos, []);
+});
+
+const FAMILIAS_DEL_PLAN = {
+  sentadilla: { "sentadilla-silla": 1, "sentadilla-peso-corporal": 2, "sentadilla-mochila": 3 },
+  empuje: { "flexiones-pared": 1, "flexiones-inclinadas": 2, flexiones: 3 },
+  puente: { "puente-gluteos": 1, "puente-gluteos-pausa": 2, "puente-una-pierna": 3 },
+  zancada: { "zancada-atras-apoyo": 1, "sentadilla-dividida": 2, "sentadilla-bulgara-silla": 3 },
+  talones: { "elevacion-talones": 1, "elevacion-talones-escalon": 3 },
+  bisagra: { "bisagra-cadera": 1, "peso-muerto-mochila": 2, "peso-muerto-mochila-pausa": 3 },
+  "bird-dog": { "bird-dog-apoyo": 1, "bird-dog": 2, "bird-dog-codo-rodilla": 3 },
+  plancha: { "plancha-rodillas": 1, plancha: 2 },
+};
+test("catálogo real: familias del plan con sus niveles", () => {
+  const indice = indexar(leer().ejercicios);
+  for (const [familia, miembros] of Object.entries(FAMILIAS_DEL_PLAN))
+    for (const [id, nivel] of Object.entries(miembros)) {
+      const e = indice.get(id);
+      assert.ok(e, `${id} no existe`);
+      assert.equal(e.familia, familia, `${id}: familia`);
+      assert.equal(e.nivel, nivel, `${id}: nivel`);
+    }
+});
+test("catálogo real: ejercicios nuevos del plan", () => {
+  const indice = indexar(leer().ejercicios);
+  for (const id of ["puente-gluteos-pausa", "peso-muerto-mochila-pausa", "bird-dog-apoyo", "bird-dog-codo-rodilla", "vuelta-calma"])
+    assert.ok(indice.get(id)?.instrucciones, id);
+  const calma = indice.get("vuelta-calma");
+  assert.equal(calma.tipo, "cardio");
+  assert.equal(calma.lugar, "ambos");
+  assert.equal(calma.dosis, "2–3 min");
+  assert.equal(calma.familia, undefined);
+});
+test("catálogo real: al menos 25 familias, cada una con 2 o más miembros", () => {
+  const conteo = new Map();
+  for (const e of leer().ejercicios) if (e.familia) conteo.set(e.familia, (conteo.get(e.familia) || 0) + 1);
+  assert.ok(conteo.size >= 25, `familias: ${conteo.size}`);
+  assert.deepEqual([...conteo].filter(([, n]) => n < 2).map(([f]) => f), []);
+});
+test("catálogo real: ajustar el nivel conserva lugar, patrón y músculo principal", () => {
+  const es = leer().ejercicios;
+  const indice = indexar(es);
+  for (const e of es.filter((e) => e.familia))
+    for (const nivel of Object.keys(NUMERO_DE_NIVEL)) {
+      const o = indice.get(ajustarNivel(e.id, nivel, indice));
+      assert.equal(o.familia, e.familia, `${e.id} → ${o.id}`);
+      assert.equal(o.lugar, e.lugar, `${e.id} → ${o.id}: lugar`);
+      assert.equal(o.patron, e.patron, `${e.id} → ${o.id}: patrón`);
+      assert.equal(o.musculos.principal, e.musculos.principal, `${e.id} → ${o.id}: músculo`);
+    }
 });
