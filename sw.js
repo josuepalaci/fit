@@ -23,6 +23,8 @@ var FILES = [
   "./js/adaptar.js",
   "./js/niveles.js",
   "./js/dosis.js",
+  "./js/planContenido.js",
+  "./js/semilla.js",
   "./js/recomendar.js",
   "./js/importar.js",
   "./js/rutas.js",

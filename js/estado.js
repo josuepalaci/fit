@@ -9,6 +9,24 @@ function lista(x, campo) {
   return Array.isArray(x) ? x.filter(function (e) { return e && typeof e === "object" && e[campo] != null && e[campo] !== ""; }) : [];
 }
 
+/* Cada sesión sin id recibe "s-"+fecha+"-"+n (el primer n libre, en el orden del historial), así
+   los mismos datos dan siempre los mismos ids. Sin "completa": true si no hay total previsto. */
+function identificarSesiones(historial) {
+  const usados = new Set(historial.map(function (s) { return s.id; }));
+  historial.forEach(function (s) {
+    if (typeof s.id !== "string" || s.id === "") {
+      let n = 1;
+      while (usados.has("s-" + s.fecha + "-" + n)) n++;
+      s.id = "s-" + s.fecha + "-" + n;
+      usados.add(s.id);
+    }
+    if (typeof s.completa !== "boolean") {
+      s.completa = !Number.isFinite(s.total) || (Array.isArray(s.hechos) ? s.hechos.length : 0) >= s.total;
+    }
+  });
+  return historial;
+}
+
 export function normalizarEstado(raw, inicioPorDefecto) {
   const o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   o.days = objeto(o.days);
@@ -19,7 +37,8 @@ export function normalizarEstado(raw, inicioPorDefecto) {
   if (!parseIso(o.start)) o.start = inicioPorDefecto;
   o.listas = lista(o.listas, "id");
   o.propios = lista(o.propios, "id");
-  o.historial = lista(o.historial, "fecha");
+  o.historial = identificarSesiones(lista(o.historial, "fecha"));
+  o.migraciones = objeto(o.migraciones);
   if (o.sesionActiva === undefined || (o.sesionActiva !== null && typeof o.sesionActiva !== "object")) o.sesionActiva = null;
   const aj = objeto(o.ajustes);
   o.ajustes = Object.assign({}, aj, {
