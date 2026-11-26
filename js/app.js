@@ -1,16 +1,17 @@
-import { initPlan } from "./plan.js";
 import { crearAlmacen } from "./estado.js";
-import { sembrar } from "./semilla.js";
+import { sembrar, migrarAvance } from "./semilla.js";
 import { iso, mondayOf } from "./fechas.js";
 import { indexar } from "./catalogo.js";
 import { abrirTemporizador, cerrarTemporizador } from "./temporizador.js";
 import { rutaDe, hashDe, RUTA_INICIAL } from "./rutas.js";
 
-/* ---------- almacén único: lo comparten el plan y todas las vistas ---------- */
+/* ---------- almacén único: lo comparten todas las vistas ---------- */
 var almacen=crearAlmacen((function(){try{return localStorage;}catch(e){return {getItem:function(){throw e;},setItem:function(){throw e;}};}})(),iso(mondayOf(new Date())));
-/* las listas del plan semanal (y las iniciales, una sola vez) existen siempre */
-if(sembrar(almacen.estado,Date.now())&&!almacen.guardar())console.warn("No se pudo guardar en este dispositivo.");
-initPlan(almacen);
+/* Antes de pintar nada: el avance antiguo (days) pasa una sola vez al historial, sin borrar days ni notes,
+   y las listas del plan semanal (y las iniciales, una sola vez) existen siempre. Nada escribe days después. */
+var migrado=migrarAvance(almacen.estado);
+var sembrado=sembrar(almacen.estado,Date.now());
+if((migrado||sembrado)&&!almacen.guardar())console.warn("No se pudo guardar en este dispositivo.");
 
 /* ---------- vistas ----------
    Contrato de cada módulo de js/vistas/*.js:
@@ -23,7 +24,8 @@ var VISTAS={
   hoy:{titulo:"Hoy",catalogo:true,cargar:function(){return import("./vistas/hoy.js");}},
   listas:{titulo:"Listas",catalogo:true,cargar:function(){return import("./vistas/listas.js");}},
   biblioteca:{titulo:"Biblioteca",catalogo:true,cargar:function(){return import("./vistas/biblioteca.js");}},
-  plan:{titulo:"Plan de 4 semanas"},
+  /* Plan (seguimiento) abre sin catálogo; cuando llega se repinta para mostrar los nombres de los ejercicios */
+  plan:{titulo:"Plan",catalogo:false,usaCatalogo:true,cargar:function(){return import("./vistas/seguimiento.js");}},
   /* Ajustes abre aunque no haya catálogo (exportar y borrar), pero se repinta cuando llega: importar lo necesita */
   ajustes:{titulo:"Ajustes",catalogo:false,usaCatalogo:true,cargar:function(){return import("./vistas/ajustes.js");}}
 };
@@ -71,10 +73,10 @@ function desmontar(){
   turno++;
   if(limpiar){try{limpiar();}catch(e){console.error(e);}}
   limpiar=null;
-  if(actual&&actual!=="plan"){var c=seccion(actual).querySelector(".vista-cuerpo");if(c)c.innerHTML="";}
+  if(actual){var c=seccion(actual).querySelector(".vista-cuerpo");if(c)c.innerHTML="";}
 }
 function estadoError(cuerpo,r,msg){
-  cuerpo.innerHTML='<div class="aviso" role="alert"><p class="aviso-tit">'+msg+'</p><p class="aviso-tx">Revisa tu conexión e inténtalo de nuevo. El plan de 4 semanas sigue disponible sin esto.</p><button type="button" class="ghost" data-reintentar>Reintentar</button></div>';
+  cuerpo.innerHTML='<div class="aviso" role="alert"><p class="aviso-tit">'+msg+'</p><p class="aviso-tx">Revisa tu conexión e inténtalo de nuevo. Tu seguimiento en Plan sigue disponible sin esto.</p><button type="button" class="ghost" data-reintentar>Reintentar</button></div>';
   cuerpo.querySelector("[data-reintentar]").addEventListener("click",function(){
     if(VISTAS[r].catalogo&&cat.estado!=="listo"){estadoCargando(cuerpo);cargarCatalogo();}
     else{desmontar();pintar(r);}
@@ -82,7 +84,6 @@ function estadoError(cuerpo,r,msg){
 }
 function estadoCargando(cuerpo){cuerpo.innerHTML='<p class="cargando" role="status">Cargando ejercicios…</p>';}
 function pintar(r){
-  if(r==="plan")return;
   var v=VISTAS[r],t=turno,cuerpo=document.createElement("div");
   cuerpo.className="vista-raiz";
   var caja=seccion(r).querySelector(".vista-cuerpo");caja.innerHTML="";caja.appendChild(cuerpo);
@@ -105,7 +106,7 @@ function mostrar(enfocar){
   if(r==="ajustes")gearBtn.setAttribute("aria-current","page");else gearBtn.removeAttribute("aria-current");
   var sec=seccion(r);
   sec.querySelector(".top-row").appendChild(acciones);
-  document.title=(r==="plan"?document.getElementById("title").textContent:VISTAS[r].titulo)+" · Rutina en casa";
+  document.title=VISTAS[r].titulo+" · Rutina en casa";
   pintar(r);
   if(enfocar){
     window.scrollTo(0,0);
@@ -126,7 +127,7 @@ cargarCatalogo();
 /* ---------- actualizar ---------- */
 var toastEl=document.getElementById("toast"),toastT;
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true;},3500);}
-var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","icons/icon.svg","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/niveles.js","js/dosis.js","js/planContenido.js","js/semilla.js","js/agenda.js","js/seguimiento.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","js/vistas/hoy.js","js/vistas/hoy/logica.js","js/vistas/hoy/sesion.js","js/vistas/hoy/textos.js","js/vistas/ajustes.js","data/ejercicios.json"];
+var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","icons/icon.svg","js/app.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/niveles.js","js/dosis.js","js/planContenido.js","js/semilla.js","js/agenda.js","js/seguimiento.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","js/vistas/hoy.js","js/vistas/hoy/logica.js","js/vistas/hoy/sesion.js","js/vistas/hoy/textos.js","js/vistas/seguimiento.js","js/vistas/ajustes.js","data/ejercicios.json"];
 var refreshBtn=document.getElementById("refreshBtn");
 refreshBtn.addEventListener("click",function(){
   if(refreshBtn.classList.contains("busy"))return;
@@ -146,8 +147,10 @@ refreshBtn.addEventListener("click",function(){
 /* ---------- sin internet ---------- */
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});}
 if("serviceWorker" in navigator){
+  /* el mensaje vive en Ajustes, fuera de la parte que se repinta */
   var off=document.getElementById("offMsg");
+  var decir=function(t){if(off)off.textContent=t;};
   navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready;}).then(function(){
-    off.textContent="Lista para usarse sin internet. Para tenerla como app, usa Compartir › Añadir a pantalla de inicio.";
-  }).catch(function(){off.textContent="Este navegador no puede guardarla para uso sin internet.";});
+    decir("Lista para usarse sin internet. Para tenerla como app, usa Compartir › Añadir a pantalla de inicio.");
+  }).catch(function(){decir("Este navegador no puede guardarla para uso sin internet.");});
 }

@@ -1,11 +1,11 @@
-/* Ajustes: cómo se cruzan el plan y las listas, respaldo (exportar e importar) y borrado de datos.
+/* Ajustes: fecha de inicio del plan, cómo se cruzan el plan y las listas, respaldo (exportar e importar) y borrado de datos.
    Las funciones puras de arriba se prueban en Node; la vista empieza en montar(). */
 import { exportar, validarArchivo, reemplazar, combinar } from "../importar.js";
-import { refrescarPlan } from "../plan.js";
 import { listaPlanOriginal, LISTAS_PLAN } from "../semilla.js";
-import { parseIso } from "../fechas.js";
+import { parseIso, iso, mondayOf } from "../fechas.js";
 import { el, confirmar, avisar, guardarOAvisar, grupoOpciones, idUnico } from "./ui.js";
 import { nEjercicios } from "./listas.js";
+import { MES_LARGO } from "./hoy/textos.js";
 import { nListas } from "./biblioteca.js";
 
 /* Un respaldo real ocupa unos pocos KB y el almacenamiento del navegador ronda los 5 MB. */
@@ -70,6 +70,14 @@ export function borrarPropiosYListas(estado, ahora) {
   estado.sesionActiva = null;
 }
 
+/* "El plan empieza el lunes 23 de noviembre de 2026." */
+export function textoInicio(start) {
+  const d = typeof start === "string" ? parseIso(start) : null;
+  if (!d) return "";
+  const l = mondayOf(d);
+  return "El plan empieza el lunes " + l.getDate() + " de " + MES_LARGO[l.getMonth()] + " de " + l.getFullYear() + ".";
+}
+
 /* ---------- vista ---------- */
 const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 function fechaTx(f) {
@@ -111,6 +119,27 @@ export function montar(contenedor, ctx) {
     }),
     el("div", { "aria-live": "polite" }, planTx),
     el("p", { class: "hint", text: "Cambiarlo no borra nada." }));
+
+  /* ===== plan semanal: fecha de inicio (siempre el lunes de la semana elegida) ===== */
+  const idInicio = idUnico("aj-inicio");
+  const inicioIn = el("input", { type: "date", id: idInicio, value: estado.start, "aria-describedby": idInicio + "-tx" });
+  const inicioTx = el("p", { class: "aj-tx", id: idInicio + "-tx", "aria-live": "polite" });
+  const pintarInicio = () => { inicioTx.textContent = textoInicio(estado.start); };
+  inicioIn.addEventListener("change", () => {
+    const d = parseIso(inicioIn.value);
+    if (!d || !inicioIn.value) { inicioIn.value = estado.start; pintarInicio(); return; }
+    const nuevo = iso(mondayOf(d));
+    inicioIn.value = nuevo;
+    if (nuevo === estado.start) { pintarInicio(); return; }
+    estado.start = nuevo;
+    guardarOAvisar(almacen, "Fecha de inicio guardada.");
+    pintarInicio();
+  });
+  pintarInicio();
+  const inicioBloque = seccion("Plan semanal",
+    el("label", { class: "field" }, "Fecha de inicio (lunes de la semana 1)", inicioIn),
+    inicioTx,
+    el("p", { class: "hint", text: "Si eliges otro día, se usa el lunes de esa semana. Cambiarla no mueve lo que ya hiciste." }));
 
   /* ===== respaldo ===== */
   const zona = el("div", { class: "aj-zona" });
@@ -286,7 +315,6 @@ export function montar(contenedor, ctx) {
       () => {
         borrarAvancePlan(estado);
         guardarOAvisar(almacen, "Avance del plan borrado.");
-        refrescarPlan();
       }),
     borrado("Borrar listas y ejercicios propios",
       "Borra tus listas, tus ejercicios propios, el historial de sesiones y la sesión en curso. El avance del plan no se toca.",
@@ -300,7 +328,7 @@ export function montar(contenedor, ctx) {
       }),
     cuentas);
 
-  contenedor.append(el("div", { class: "ajustes" }, planBloque, respaldo, borrar,
+  contenedor.append(el("div", { class: "ajustes" }, inicioBloque, planBloque, respaldo, borrar,
     el("p", { class: "hint", text: "Tus datos se guardan solo en este navegador y en este dispositivo." })));
 
   return function limpiar() {

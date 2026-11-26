@@ -13,7 +13,6 @@ var FILES = [
   "./icons/favicon-32.png",
   "./icons/icon.svg",
   "./js/app.js",
-  "./js/plan.js",
   "./js/arte.js",
   "./js/fechas.js",
   "./js/estado.js",
@@ -37,6 +36,7 @@ var FILES = [
   "./js/vistas/hoy/logica.js",
   "./js/vistas/hoy/sesion.js",
   "./js/vistas/hoy/textos.js",
+  "./js/vistas/seguimiento.js",
   "./js/vistas/ajustes.js",
   "./data/ejercicios.json"
 ];
