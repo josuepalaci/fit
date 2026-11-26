@@ -2,8 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   crearLista, ejerciciosVisibles, editarLista, revisarLista, agregarEjercicio, quitarDeLista,
-  moverEjercicio, ordenarAutomatico, borrarLista, agruparListas, CATEGORIAS
+  moverEjercicio, ordenarAutomatico, borrarLista, agruparListas, CATEGORIAS,
+  alternarFijado, ponerDosis, restaurarLista, esListaPlan
 } from "../js/vistas/listas.js";
+import { listaPlanOriginal, LISTAS_PLAN } from "../js/semilla.js";
 import { ordenarEjercicios } from "../js/ordenador.js";
 import { indexar } from "../js/catalogo.js";
 import { validarArchivo } from "../js/importar.js";
@@ -127,4 +129,94 @@ test("agruparListas junta por categoría: sugeridas en su orden, luego libres, s
   assert.deepEqual(g.map((x) => x.categoria), ["Pierna", "Core", "Boxeo", "Yoga", "Sin categoría"]);
   assert.deepEqual(g.map((x) => x.listas.map((l) => l.id)), [["e", "d"], ["c"], ["f"], ["b"], ["g", "a"]]);
   assert.deepEqual(CATEGORIAS, ["Pierna", "Pecho", "Espalda", "Hombro y brazos", "Cuerpo completo", "Core", "Cardio y movilidad"]);
+});
+
+/* ---------- grupo del plan, fijar y dosis ---------- */
+const plan = (id, creada) => listaPlanOriginal(id, creada);
+const archivo2 = (listas) => ({ ...archivo(listas), version: 2, days: {}, notes: {}, start: "2026-11-02", weeks: 4, level: "intermedio" });
+
+test("agruparListas pone primero el Plan semanal en el orden fijo y lo saca de las categorías", () => {
+  const L = (id, categoria, creada) => ({ id, nombre: id, categoria, creada });
+  const listas = [L("a", "Core", 1), plan("plan-minima", 0), plan("plan-fuerza-b", 9), L("b", "Plan semanal", 2), plan("plan-fuerza-a", 50)];
+  const g = agruparListas(listas);
+  assert.deepEqual(g[0], { categoria: "Plan semanal", plan: true, listas: [listas[4], listas[2], listas[1]] });
+  assert.deepEqual(g.slice(1).map((x) => [x.categoria, x.plan, x.listas.map((l) => l.id)]), [["Core", undefined, ["a"]], ["Plan semanal", undefined, ["b"]]]);
+  assert.equal(esListaPlan(listas[1]), true);
+  assert.equal(esListaPlan(listas[3]), false);
+});
+
+test("borrarLista y editarLista no tocan las listas del plan; ordenarAutomatico tampoco", () => {
+  const fa = plan("plan-fuerza-a", 1);
+  const estado = { listas: [fa], historial: [], sesionActiva: { listaId: "plan-fuerza-a" } };
+  assert.equal(borrarLista(estado, "plan-fuerza-a"), false);
+  assert.equal(estado.listas.length, 1);
+  assert.ok(estado.sesionActiva);
+  const antes = copia(fa);
+  assert.equal(editarLista(fa, { nombre: "Otra", categoria: "Pierna", lugar: "gimnasio" }), fa);
+  ordenarAutomatico(fa);
+  assert.deepEqual(fa, antes);
+});
+
+test("alternarFijado fija y suelta solo ejercicios de la lista", () => {
+  const l = { id: "l-x", ejercicios: ["curl", "plancha"] };
+  assert.equal(alternarFijado(l, "curl"), true);
+  assert.deepEqual(l.fijados, ["curl"]);
+  assert.equal(alternarFijado(l, "plancha"), true);
+  assert.equal(alternarFijado(l, "curl"), false);
+  assert.deepEqual(l.fijados, ["plancha"]);
+  assert.equal(alternarFijado(l, "plancha"), false);
+  assert.equal("fijados" in l, false);
+  assert.equal(alternarFijado(l, "no-esta"), false);
+  assert.equal("fijados" in l, false);
+});
+
+test("ponerDosis recorta, quita con texto vacío y no deja un objeto vacío", () => {
+  const l = { id: "l-x", ejercicios: ["curl", "plancha"] };
+  ponerDosis(l, "curl", "  4×12  ");
+  ponerDosis(l, "plancha", "3×40 s");
+  assert.deepEqual(l.dosis, { curl: "4×12", plancha: "3×40 s" });
+  ponerDosis(l, "curl", "   ");
+  assert.deepEqual(l.dosis, { plancha: "3×40 s" });
+  ponerDosis(l, "plancha", "");
+  assert.equal("dosis" in l, false);
+  ponerDosis(l, "no-esta", "3×10");
+  ponerDosis(l, "__proto__", "3×10");
+  assert.equal("dosis" in l, false);
+});
+
+test("quitarDeLista también quita su fijado y su dosis", () => {
+  const l = { id: "l-x", ejercicios: ["curl", "plancha"], fijados: ["curl", "plancha"], dosis: { curl: "4×12" } };
+  quitarDeLista(l, "curl");
+  assert.deepEqual(l, { id: "l-x", ejercicios: ["plancha"], fijados: ["plancha"] });
+  quitarDeLista(l, "plancha");
+  assert.deepEqual(l, { id: "l-x", ejercicios: [] });
+});
+
+test("una lista del plan editada (fijados, dosis, orden) sigue pasando la copia de seguridad", () => {
+  const fa = plan("plan-fuerza-a", 1);
+  const resto = LISTAS_PLAN.filter((x) => x.id !== fa.id).map((x) => plan(x.id, 1));
+  agregarEjercicio(fa, "curl");
+  alternarFijado(fa, "curl");
+  ponerDosis(fa, "curl", " 2×8 ");
+  moverEjercicio(fa, indexar([...fa.ejercicios].map((id) => E(id, "compuesto", "cuadriceps"))), "curl", -1);
+  quitarDeLista(fa, "elevacion-talones");
+  assert.equal(fa.ordenAuto, false);
+  assert.equal(validarArchivo(archivo2([fa, ...resto])).ok, true);
+});
+
+test("restaurarLista vuelve al original solo listas del plan y descarta su sesión en curso", () => {
+  const fa = plan("plan-fuerza-a", 1);
+  fa.ejercicios = ["curl"]; fa.fijados = ["curl"]; fa.dosis = { curl: "1×1" };
+  const otra = { listaId: "plan-fuerza-b" };
+  const estado = { listas: [fa, { id: "l-x", ejercicios: [] }], sesionActiva: otra };
+  assert.equal(restaurarLista(estado, "plan-fuerza-a", 7), true);
+  assert.equal(estado.listas[0], fa);
+  assert.deepEqual(fa, listaPlanOriginal("plan-fuerza-a", 7));
+  assert.equal(estado.sesionActiva, otra);
+  estado.sesionActiva = { listaId: "plan-fuerza-a" };
+  restaurarLista(estado, "plan-fuerza-a", 7);
+  assert.equal(estado.sesionActiva, null);
+  assert.equal(restaurarLista(estado, "l-x", 7), false);
+  assert.equal(restaurarLista(estado, "plan-caminata", 7), true);
+  assert.equal(estado.listas[2].id, "plan-caminata");
 });

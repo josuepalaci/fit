@@ -2,11 +2,16 @@
    Las funciones puras de arriba se prueban en Node; la pantalla Hoy puede reutilizarlas. */
 import { LUGARES } from "../catalogo.js";
 import { ordenarEjercicios } from "../ordenador.js";
+import { LISTAS_PLAN, listaPlanOriginal } from "../semilla.js";
 import { el, ICONO, abrirHoja, confirmar, guardarOAvisar, grupoOpciones, valoresDe, idUnico } from "./ui.js";
 import { plano, filtrar, crearFiltros, ordenar, metaDe, insigniaPropio, LUGAR_TX } from "./biblioteca.js";
 
 export const CATEGORIAS = ["Pierna", "Pecho", "Espalda", "Hombro y brazos", "Cuerpo completo", "Core", "Cardio y movilidad"];
 export const SIN_CATEGORIA = "Sin categoría";
+export const PLAN_SEMANAL = "Plan semanal";
+const IDS_PLAN = LISTAS_PLAN.map((l) => l.id);
+/* claves que nunca se usan como id en un objeto: tocarían el prototipo */
+const PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 
 /* ---------- funciones puras ---------- */
 const texto = (x) => typeof x === "string" ? x.trim() : "";
@@ -30,9 +35,13 @@ export function crearLista(datos, usados, ahora) {
   return { id, ...campos, ejercicios: [], ordenAuto: true, creada: ahora };
 }
 
-/* Cambia nombre, categoría y lugar sobre el objeto guardado: no se pierde ningún otro campo. */
+/* Una de las seis listas del plan semanal: no se borra ni cambia nombre, categoría o lugar. */
+export function esListaPlan(lista) { return !!lista && IDS_PLAN.includes(lista.id); }
+
+/* Cambia nombre, categoría y lugar sobre el objeto guardado: no se pierde ningún otro campo.
+   Las listas del plan quedan como están. */
 export function editarLista(lista, datos) {
-  return Object.assign(lista, camposDe(datos));
+  return esListaPlan(lista) ? lista : Object.assign(lista, camposDe(datos));
 }
 
 /* Ids que se muestran (y se entrenan): los que existen, en el orden que toca. Devuelve un array nuevo. */
@@ -47,9 +56,73 @@ export function agregarEjercicio(lista, id) {
   return true;
 }
 
+/* Quita el ejercicio y, con él, su fijado y su dosis editada. */
 export function quitarDeLista(lista, id) {
   if (!idsDe(lista).includes(id)) return false;
   lista.ejercicios = lista.ejercicios.filter((x) => x !== id);
+  olvidarEjercicio(lista, id);
+  return true;
+}
+
+/* Borra el fijado y la dosis de un id (sin dejar fijados ni dosis vacíos). */
+export function olvidarEjercicio(lista, id) {
+  if (Array.isArray(lista.fijados)) {
+    lista.fijados = lista.fijados.filter((x) => x !== id);
+    if (!lista.fijados.length) delete lista.fijados;
+  }
+  if (lista.dosis && typeof lista.dosis === "object" && Object.hasOwn(lista.dosis, id)) {
+    delete lista.dosis[id];
+    if (!Object.keys(lista.dosis).length) delete lista.dosis;
+  }
+}
+
+/* Fija o suelta un ejercicio de la lista: fijado, el nivel no lo cambia. Devuelve si quedó fijado. */
+export function alternarFijado(lista, id) {
+  if (!idsDe(lista).includes(id)) return false;
+  const fijados = Array.isArray(lista.fijados) ? lista.fijados : [];
+  if (fijados.includes(id)) {
+    lista.fijados = fijados.filter((x) => x !== id);
+    if (!lista.fijados.length) delete lista.fijados;
+    return false;
+  }
+  lista.fijados = [...fijados, id];
+  return true;
+}
+
+export function estaFijado(lista, id) { return Array.isArray(lista.fijados) && lista.fijados.includes(id); }
+export function dosisEditada(lista, id) {
+  const d = lista.dosis && typeof lista.dosis === "object" && Object.hasOwn(lista.dosis, id) ? lista.dosis[id] : "";
+  return typeof d === "string" ? d : "";
+}
+
+/* Dosis propia de la lista para un ejercicio; vacía, se vuelve a la sugerida. */
+export function ponerDosis(lista, id, textoDosis) {
+  if (!idsDe(lista).includes(id) || PROHIBIDAS.has(id)) return;
+  const t = texto(textoDosis);
+  if (!t) {
+    if (lista.dosis && typeof lista.dosis === "object") {
+      delete lista.dosis[id];
+      if (!Object.keys(lista.dosis).length) delete lista.dosis;
+    }
+    return;
+  }
+  const dosis = lista.dosis && typeof lista.dosis === "object" && !Array.isArray(lista.dosis) ? lista.dosis : {};
+  dosis[id] = t;
+  lista.dosis = dosis;
+}
+
+/* Devuelve una lista del plan a su contenido original (en el mismo objeto, o la crea si falta) y
+   descarta la sesión en curso de esa lista. false si no es del plan. */
+export function restaurarLista(estado, id, ahora) {
+  const original = listaPlanOriginal(id, ahora);
+  if (!original) return false;
+  if (!Array.isArray(estado.listas)) estado.listas = [];
+  const l = estado.listas.find((x) => x && x.id === id);
+  if (l) {
+    for (const k of Object.keys(l)) delete l[k];
+    Object.assign(l, original);
+  } else estado.listas.push(original);
+  if (estado.sesionActiva && estado.sesionActiva.listaId === id) estado.sesionActiva = null;
   return true;
 }
 
@@ -67,23 +140,27 @@ export function moverEjercicio(lista, indice, id, delta) {
   return true;
 }
 
-export function ordenarAutomatico(lista) { lista.ordenAuto = true; }
+/* Las listas del plan mantienen su orden. */
+export function ordenarAutomatico(lista) { if (!esListaPlan(lista)) lista.ordenAuto = true; }
 
 /* Borra la lista (mutando estado.listas) y descarta la sesión en curso si era de ella.
    El historial se conserva. */
 export function borrarLista(estado, id) {
   const i = estado.listas.findIndex((l) => l.id === id);
-  if (i < 0) return false;
+  if (i < 0 || esListaPlan(estado.listas[i])) return false;
   estado.listas.splice(i, 1);
   if (estado.sesionActiva && estado.sesionActiva.listaId === id) estado.sesionActiva = null;
   return true;
 }
 
-/* [{categoria, listas}]: sugeridas en su orden, después las propias (alfabético) y al final las que no tienen.
-   Igual que el recomendador, no distingue mayúsculas; el título es el de la lista más antigua del grupo. */
+/* [{categoria, listas}]: primero {categoria:"Plan semanal", plan:true} con las del plan en su orden fijo
+   (si hay alguna); después las categorías sugeridas en su orden, las propias (alfabético) y al final las
+   que no tienen. Igual que el recomendador, no distingue mayúsculas; el título es el de la lista más
+   antigua del grupo. */
 export function agruparListas(listas) {
   const grupos = new Map();
-  const porCreada = listas.slice().sort((a, b) => (a.creada || 0) - (b.creada || 0));
+  const delPlan = IDS_PLAN.map((id) => listas.find((l) => l.id === id)).filter(Boolean);
+  const porCreada = listas.filter((l) => !esListaPlan(l)).sort((a, b) => (a.creada || 0) - (b.creada || 0));
   for (const l of porCreada) {
     const clave = texto(l.categoria).toLowerCase();
     if (!grupos.has(clave)) grupos.set(clave, { categoria: texto(l.categoria) || SIN_CATEGORIA, listas: [] });
@@ -91,9 +168,10 @@ export function agruparListas(listas) {
   }
   const sugeridas = CATEGORIAS.map((c) => c.toLowerCase());
   const rango = (clave) => !clave ? sugeridas.length + 1 : sugeridas.includes(clave) ? sugeridas.indexOf(clave) : sugeridas.length;
-  return [...grupos.keys()]
+  const propias = [...grupos.keys()]
     .sort((a, b) => rango(a) - rango(b) || a.localeCompare(b, "es"))
     .map((k) => grupos.get(k));
+  return delPlan.length ? [{ categoria: PLAN_SEMANAL, plan: true, listas: delPlan }, ...propias] : propias;
 }
 
 export function nEjercicios(n) { return n + (n === 1 ? " ejercicio" : " ejercicios"); }
@@ -133,9 +211,21 @@ export function montar(contenedor, ctx) {
     if (fila) fila.focus({ preventScroll: true }); else enfocarTitulo();
   }
 
-  /* --- todas las listas --- */
+  /* --- todas las listas: el plan semanal y, debajo, las propias por categoría --- */
+  function filaDe(l) {
+    return el("li", null,
+      el("button", { type: "button", class: "fila", "data-lista": l.id, onclick: () => abrirDetalle(l.id) },
+        el("span", { class: "fila-tx" },
+          el("span", { class: "fila-nom", text: nombreDe(l) }),
+          el("span", { class: "fila-meta", text: [LUGAR_TX[l.lugar], nEjercicios(ejerciciosVisibles(l, ctx.indice).length)].filter(Boolean).join(" · ") })),
+        el("span", { class: "fila-chev", html: ICONO.flecha })));
+  }
   function pintar() {
     const listas = estado.listas;
+    const grupos = agruparListas(listas);
+    const plan = grupos[0] && grupos[0].plan ? grupos.shift() : null;
+    const nueva = el("button", { type: "button", class: "cta con-ico", onclick: () => abrirFormulario(null) },
+      el("span", { class: "ico", html: ICONO.mas }), "Nueva lista");
     if (!listas.length) {
       raiz.replaceChildren(el("div", { class: "vacio" },
         el("span", { class: "vacio-ico", html: iconoDeSeccion() }),
@@ -144,20 +234,23 @@ export function montar(contenedor, ctx) {
         el("button", { type: "button", class: "cta", text: "Crear mi primera lista", onclick: () => abrirFormulario(null) })));
       return;
     }
-    raiz.replaceChildren(
-      el("button", { type: "button", class: "cta con-ico", onclick: () => abrirFormulario(null) },
-        el("span", { class: "ico", html: ICONO.mas }), "Nueva lista"),
-      ...agruparListas(listas).map((g) => {
-        const idTit = idUnico("cat");
-        return el("section", { class: "bloque", "aria-labelledby": idTit },
-          el("h2", { class: "cat-tit", id: idTit, text: g.categoria }),
-          el("ul", { class: "filas" }, g.listas.map((l) => el("li", null,
-            el("button", { type: "button", class: "fila", "data-lista": l.id, onclick: () => abrirDetalle(l.id) },
-              el("span", { class: "fila-tx" },
-                el("span", { class: "fila-nom", text: nombreDe(l) }),
-                el("span", { class: "fila-meta", text: [LUGAR_TX[l.lugar], nEjercicios(ejerciciosVisibles(l, ctx.indice).length)].filter(Boolean).join(" · ") })),
-              el("span", { class: "fila-chev", html: ICONO.flecha }))))));
-      }));
+    const idPlan = idUnico("cat");
+    const idMias = idUnico("cat");
+    raiz.replaceChildren(...[
+      plan ? el("section", { class: "bloque grupo-listas", "aria-labelledby": idPlan },
+        el("h2", { class: "cat-tit", id: idPlan, text: PLAN_SEMANAL }),
+        el("p", { class: "hint", text: "Hoy las usa según el día. Puedes cambiar sus ejercicios, fijarlos o ajustar su dosis." }),
+        el("ul", { class: "filas" }, plan.listas.map(filaDe))) : null,
+      el("section", { class: "bloque grupo-listas", "aria-labelledby": idMias },
+        el("h2", { class: "cat-tit", id: idMias, text: "Mis listas" }),
+        nueva,
+        grupos.length ? null : el("p", { class: "hint", text: "Junta ejercicios de casa o gimnasio y la app los ordena por ti." }),
+        ...grupos.map((g) => {
+          const idTit = idUnico("cat");
+          return el("section", { class: "bloque", "aria-labelledby": idTit },
+            el("h3", { id: idTit, text: g.categoria }),
+            el("ul", { class: "filas" }, g.listas.map(filaDe)));
+        }))].filter(Boolean));
   }
   /* el mismo icono que la sección tiene en el menú (marcado fijo de la app) */
   function iconoDeSeccion() {
@@ -169,8 +262,11 @@ export function montar(contenedor, ctx) {
   function abrirDetalle(id) {
     const lista = estado.listas.find((l) => l.id === id);
     if (!lista) return;
-    let btnAgregar, btnEditar;
+    const delPlan = esListaPlan(lista);
+    let btnAgregar, btnEditar, btnRestaurar;
     const meta = el("p", { class: "ficha-lugar" });
+    const nota = delPlan ? el("p", { class: "hint", text: "Del plan semanal: no se borra ni cambia de nombre. Toca un ejercicio para fijarlo o cambiar su dosis." })
+      : el("p", { class: "hint", text: "Toca un ejercicio para fijarlo o cambiar su dosis." });
     const ordenTx = el("p", { class: "orden-tx", tabindex: "-1" });
     const ordenBtn = el("button", {
       type: "button", class: "ghost", text: "Ordenar automáticamente",
@@ -185,7 +281,7 @@ export function montar(contenedor, ctx) {
     const items = el("ol", { class: "filas", "aria-label": "Ejercicios de la lista" });
     const vacia = el("div", { class: "vacio compacto" },
       el("p", { class: "vacio-tit", text: "Esta lista está vacía" }),
-      el("p", { class: "vacio-tx", text: "Pulsa «Agregar ejercicios» y elige los que quieras de la biblioteca." }));
+      el("p", { class: "vacio-tx", text: delPlan ? "Agrega ejercicios de la biblioteca o restaura la lista original del plan." : "Pulsa «Agregar ejercicios» y elige los que quieras de la biblioteca." }));
     const anuncio = el("p", { class: "solo-lector", role: "status", "aria-live": "polite" });
 
     /* en una microtarea: va después de que la hoja devuelva el foco a quien la abrió, que puede no ser la fila */
@@ -201,9 +297,14 @@ export function montar(contenedor, ctx) {
         btnEditar.focus({ preventScroll: true });
       })
     });
-    h.poner(nombreDe(lista), [meta, barra, items, vacia, anuncio], [
+    btnRestaurar = el("button", { type: "button", class: "ghost", text: "Restaurar original", onclick: () => restaurar(lista, () => {
+      pintarDetalle();
+      btnRestaurar.focus({ preventScroll: true });
+      anuncio.textContent = "La lista volvió a su contenido original.";
+    }) });
+    h.poner(nombreDe(lista), [meta, nota, barra, items, vacia, anuncio], [
       btnAgregar,
-      el("div", { class: "fila-btns" },
+      delPlan ? btnRestaurar : el("div", { class: "fila-btns" },
         btnEditar,
         el("button", { type: "button", class: "ghost peligro", text: "Borrar lista", onclick: () => borrar(lista, h) }))
     ]);
@@ -217,10 +318,12 @@ export function montar(contenedor, ctx) {
 
     function pintarDetalle() {
       const ids = ejerciciosVisibles(lista, ctx.indice);
-      meta.textContent = [texto(lista.categoria) || SIN_CATEGORIA, LUGAR_TX[lista.lugar], nEjercicios(ids.length)].filter(Boolean).join(" · ");
+      meta.textContent = [delPlan ? PLAN_SEMANAL : texto(lista.categoria) || SIN_CATEGORIA, LUGAR_TX[lista.lugar], nEjercicios(ids.length)].filter(Boolean).join(" · ");
+      nota.hidden = !ids.length;
       barra.hidden = ids.length < 2;
-      ordenTx.textContent = lista.ordenAuto ? "Orden automático: de movilidad a cardio, con la fuerza en medio." : "Orden hecho a mano.";
-      ordenBtn.hidden = !!lista.ordenAuto;
+      ordenTx.textContent = delPlan ? "Se hacen en este orden."
+        : lista.ordenAuto ? "Orden automático: de movilidad a cardio, con la fuerza en medio." : "Orden hecho a mano.";
+      ordenBtn.hidden = delPlan || !!lista.ordenAuto;
       items.hidden = !ids.length;
       vacia.hidden = !!ids.length;
       items.replaceChildren(...ids.map((ejId, i) => {
@@ -229,11 +332,15 @@ export function montar(contenedor, ctx) {
           type: "button", class: "paso-btn " + accion, "data-accion": accion, "aria-label": etiqueta, title: etiqueta,
           disabled: apagado, html: icono, onclick: alPulsar
         });
+        const fijado = estaFijado(lista, ejId);
+        const suya = dosisEditada(lista, ejId);
+        const marcas = [fijado ? el("span", { class: "insignia", text: "Fijado" }) : null, suya ? el("span", { class: "insignia tenue", text: "Dosis tuya" }) : null].filter(Boolean);
         return el("li", { class: "paso", "data-id": ejId },
           el("span", { class: "paso-num", "aria-hidden": "true", text: String(i + 1) }),
-          el("span", { class: "fila-tx" },
+          el("button", { type: "button", class: "paso-abrir", "data-accion": "ajustar", "aria-label": "«" + e.nombre + "»: fijar o cambiar la dosis", onclick: () => abrirAjustes(ejId) },
             el("span", { class: "fila-nom", text: e.nombre }),
-            el("span", { class: "fila-meta", text: metaDe(e) })),
+            el("span", { class: "fila-meta", text: [metaSinDosis(e), suya || e.dosis].filter(Boolean).join(" · ") }),
+            marcas.length ? el("span", { class: "paso-marcas" }, marcas) : null),
           el("span", { class: "paso-mover" },
             boton("subir", ICONO.arriba, "Subir «" + e.nombre + "»", i === 0, () => mover(ejId, -1)),
             boton("bajar", ICONO.abajo, "Bajar «" + e.nombre + "»", i === ids.length - 1, () => mover(ejId, 1))),
@@ -265,7 +372,58 @@ export function montar(contenedor, ctx) {
       anuncio.textContent = "«" + nombre + "» se quitó de la lista.";
     }
 
+    /* fijar y dosis de un ejercicio de la lista */
+    function abrirAjustes(ejId) {
+      const e = ctx.indice.get(ejId);
+      if (!e) return;
+      const fid = idUnico("aj");
+      const fijar = el("input", { type: "checkbox", id: fid + "-fijar", checked: estaFijado(lista, ejId) });
+      const dosis = el("input", { type: "text", id: fid + "-dosis", value: dosisEditada(lista, ejId), maxlength: "40", autocomplete: "off", placeholder: "La que ajusta la app", "aria-describedby": fid + "-ay-dosis" });
+      const form = el("form", { class: "formulario", novalidate: true, id: fid + "-form" },
+        el("label", { class: "opcion", for: fijar.id }, fijar,
+          el("span", { class: "fila-tx" },
+            el("span", { class: "fila-nom", text: "Fijar este ejercicio" }),
+            el("span", { class: "fila-meta", text: "El nivel no lo cambiará. Sí se adapta si entrenas en otro lugar." }))),
+        el("div", { class: "campo" },
+          el("div", { class: "field" }, el("label", { for: dosis.id, text: "Dosis en esta lista" }), dosis),
+          el("p", { class: "hint", id: fid + "-ay-dosis", text: "Por ejemplo 3×12 o 3×40 s. Si la escribes, ni el nivel ni la semana la cambian. Vacía, la app la ajusta sola (sugerida: " + (e.dosis || "la del ejercicio") + ")." })));
+      form.addEventListener("submit", (ev) => { ev.preventDefault(); guardarAjustes(); });
+      const ha = hoja({ titulo: e.nombre, alCerrar: () => queueMicrotask(() => {
+        const li = pasoDe(ejId);
+        if (li && contenedor.isConnected) li.querySelector(".paso-abrir").focus({ preventScroll: true });
+      }) });
+      ha.poner(e.nombre, [el("p", { class: "ficha-lugar", text: metaSinDosis(e) }), form], [
+        el("button", { type: "submit", class: "cta", form: form.id, text: "Guardar" }),
+        el("button", { type: "button", class: "ghost", text: "Cancelar", onclick: () => ha.cerrar() })
+      ]);
+      ha.enfocarTitulo();
+      function guardarAjustes() {
+        if (estaFijado(lista, ejId) !== fijar.checked) alternarFijado(lista, ejId);
+        ponerDosis(lista, ejId, dosis.value);
+        guardarOAvisar(almacen, "Cambios guardados");
+        pintarDetalle();
+        pintar();
+        ha.cerrar();
+      }
+    }
+
     pintarDetalle();
+  }
+
+  /* músculo y lugar, sin la dosis (que puede ser la de la lista) */
+  function metaSinDosis(e) { return metaDe({ ...e, dosis: "" }); }
+
+  /* --- restaurar una lista del plan --- */
+  async function restaurar(lista, alTerminar) {
+    const textos = ["«" + nombreDe(lista) + "» vuelve a tener los ejercicios, el orden y las dosis del plan.", "Se pierden los cambios que le hiciste."];
+    if (estado.sesionActiva && estado.sesionActiva.listaId === lista.id) textos.push("También se descartará la sesión en curso.");
+    const ok = await confirmar({ titulo: "¿Restaurar la lista original?", texto: textos, si: "Restaurar", dentro: contenedor });
+    if (!contenedor.isConnected) return;
+    if (!ok) return;
+    if (!restaurarLista(estado, lista.id, Date.now())) return;
+    guardarOAvisar(almacen, "Lista restaurada");
+    pintar();
+    alTerminar();
   }
 
   /* --- selector de ejercicios: tocar agrega o quita al momento --- */

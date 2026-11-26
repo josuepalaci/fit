@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filtrar, nuevoIdPropio, SIN_EQUIPO, armarPropio, revisarPropio, quitarEjercicio, enCuantasListas } from "../js/vistas/biblioteca.js";
+import { filtrar, nuevoIdPropio, SIN_EQUIPO, armarPropio, revisarPropio, quitarEjercicio, enCuantasListas, estaEnSesion, familiasCompatibles, progresionDe } from "../js/vistas/biblioteca.js";
+import { validarCatalogo } from "../js/catalogo.js";
 import { validarArchivo } from "../js/importar.js";
 
 const E = (id, nombre, principal, lugar, equipo = []) => ({ id, nombre, musculos: { principal, secundarios: [] }, lugar, equipo });
@@ -98,4 +99,71 @@ test("quitarEjercicio lo saca de listas, equivalentes y sesión activa, mutando 
   const sin = { listas: [], propios: [], sesionActiva: null };
   quitarEjercicio(sin, "u-z");
   assert.equal(sin.sesionActiva, null);
+});
+
+/* ---------- familia y nivel de los propios ---------- */
+const F = (id, nombre, familia, nivel, o = {}) => ({
+  id, nombre, familia, nivel, tipo: "compuesto", lugar: "casa", patron: "tiron-horizontal", medida: "reps", dosis: "3×10",
+  equipo: [], equivalentes: ["remo"], instrucciones: "", musculos: { principal: "espalda", secundarios: [] }, ...o
+});
+const catalogo = [
+  F("remo-toalla", "Remo con toalla", "remo-casa", 1),
+  F("remo-mochila", "Remo con mochila", "remo-casa", 2),
+  F("remo-mesa", "Remo invertido", "remo-casa", 3),
+  F("curl-botellas", "Curl con botellas", "curl", 1, { lugar: "ambos", equivalentes: [], patron: "curl", musculos: { principal: "biceps", secundarios: [] } }),
+  F("remo-gim", "Remo en polea", "remo-gim", 2, { lugar: "gimnasio", equivalentes: ["remo-toalla"] }),
+  { id: "remo", nombre: "Remo", tipo: "compuesto", lugar: "gimnasio", patron: "tiron-horizontal", musculos: { principal: "espalda", secundarios: [] }, equivalentes: ["remo-toalla"], medida: "reps", dosis: "3×10" }
+];
+
+test("familiasCompatibles: solo las que comparten músculo principal, patrón y lugar", () => {
+  const r = familiasCompatibles(catalogo, { principal: "espalda", patron: "tiron-horizontal", lugar: "casa" });
+  assert.deepEqual(r.map((f) => [f.familia, f.miembros.map((e) => e.id)]), [["remo-casa", ["remo-toalla", "remo-mochila", "remo-mesa"]]]);
+  assert.deepEqual(familiasCompatibles(catalogo, { principal: "espalda", patron: "tiron-horizontal", lugar: "gimnasio" }).map((f) => f.familia), ["remo-gim"]);
+  assert.deepEqual(familiasCompatibles(catalogo, { principal: "pecho", patron: "tiron-horizontal", lugar: "casa" }), []);
+  assert.deepEqual(familiasCompatibles(catalogo, { principal: "espalda", patron: "", lugar: "casa" }), []);
+  /* el ejercicio que se edita no cuenta como miembro */
+  const conPropio = [...catalogo, F("u-r", "Mío", "remo-casa", 2, { propio: true })];
+  assert.deepEqual(familiasCompatibles(conPropio, { principal: "espalda", patron: "tiron-horizontal", lugar: "casa" }, "u-r")[0].miembros.map((e) => e.id), ["remo-toalla", "remo-mochila", "remo-mesa"]);
+});
+
+test("progresionDe da los miembros de la familia en su lugar, por nivel", () => {
+  assert.deepEqual(progresionDe(catalogo, catalogo[1]).map((e) => e.id), ["remo-toalla", "remo-mochila", "remo-mesa"]);
+  assert.deepEqual(progresionDe(catalogo, catalogo[5]), []);
+});
+
+test("revisarPropio pide nivel con familia y rechaza familias no compatibles", () => {
+  assert.deepEqual(revisarPropio({ ...datos, familia: "", nivel: null }), {});
+  assert.ok(revisarPropio({ ...datos, familia: "remo-casa", nivel: null }).nivel);
+  assert.ok(revisarPropio({ ...datos, familia: "remo-casa", nivel: 4 }).nivel);
+  assert.deepEqual(revisarPropio({ ...datos, familia: "remo-casa", nivel: 2 }, ["remo-casa"]), {});
+  assert.ok(revisarPropio({ ...datos, familia: "curl", nivel: 2 }, ["remo-casa"]).familia);
+});
+
+test("armarPropio guarda familia y nivel juntos, y los quita al dejar la familia", () => {
+  const p = armarPropio({ ...datos, familia: "remo-casa", nivel: 2 }, new Set());
+  assert.equal(p.familia, "remo-casa");
+  assert.equal(p.nivel, 2);
+  assert.deepEqual(validarCatalogo([...catalogo, p]), []);
+  assert.equal(validarArchivo({ app: "rutina", version: 1, listas: [], propios: [p], historial: [] }).ok, true);
+  const sin = armarPropio({ ...datos, familia: "", nivel: 2 }, new Set(), p);
+  assert.equal("familia" in sin, false);
+  assert.equal("nivel" in sin, false);
+  const solo = armarPropio({ ...datos, familia: "remo-casa", nivel: null }, new Set());
+  assert.equal("familia" in solo || "nivel" in solo, false);
+  const nuevo = armarPropio(datos, new Set());
+  assert.equal("familia" in nuevo || "nivel" in nuevo, false);
+});
+
+test("quitarEjercicio limpia fijados, dosis y el calentamiento de la sesión", () => {
+  const estado = {
+    listas: [{ id: "a", ejercicios: ["u-x", "goblet"], fijados: ["u-x"], dosis: { "u-x": "2×5", goblet: "3×8" } }, { id: "b", ejercicios: ["goblet"], fijados: ["u-x", "goblet"], dosis: { "u-x": "1×1" } }],
+    propios: [{ id: "u-x", equivalentes: [] }],
+    sesionActiva: { orden: ["goblet"], sustituciones: {}, hechos: {}, calentamiento: ["u-x", "marcha"], calentados: { "u-x": 1, marcha: 1 } }
+  };
+  assert.equal(estaEnSesion(estado, "u-x"), true);
+  quitarEjercicio(estado, "u-x");
+  assert.deepEqual(estado.listas, [{ id: "a", ejercicios: ["goblet"], dosis: { goblet: "3×8" } }, { id: "b", ejercicios: ["goblet"], fijados: ["goblet"] }]);
+  assert.deepEqual(estado.sesionActiva.calentamiento, ["marcha"]);
+  assert.deepEqual(estado.sesionActiva.calentados, { marcha: 1 });
+  assert.equal(estaEnSesion(estado, "u-x"), false);
 });
