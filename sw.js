@@ -34,6 +34,9 @@ var FILES = [
   "./js/vistas/biblioteca.js",
   "./js/vistas/listas.js",
   "./js/vistas/hoy.js",
+  "./js/vistas/hoy/logica.js",
+  "./js/vistas/hoy/sesion.js",
+  "./js/vistas/hoy/textos.js",
   "./js/vistas/ajustes.js",
   "./data/ejercicios.json"
 ];

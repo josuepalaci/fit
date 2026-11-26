@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recomendar, historialConPlan } from "../js/recomendar.js";
+import { recomendar } from "../js/recomendar.js";
 
 const HOY = "2026-11-25";
 const A = { id: "a", nombre: "A", categoria: "Pierna", lugar: "casa", ejercicios: ["x"], ordenAuto: true, creada: 1 };
@@ -78,21 +78,4 @@ test("no muta las entradas", () => {
   const c = JSON.stringify([l, h]);
   recomendar(l, h, HOY);
   assert.equal(JSON.stringify([l, h]), c);
-});
-
-test("historialConPlan", () => {
-  const h = [];
-  const r = historialConPlan(h, { 0: { done: true }, 1: { done: true }, 2: {} }, "2026-11-23", i => ["fuerza", "camina", "movil"][i]);
-  assert.equal(h.length, 0);
-  assert.equal(r.length, 2);
-  assert.deepEqual(r[0], { fecha: "2026-11-23", listaId: null, categoria: "Cuerpo completo", lugar: "casa", hechos: [], origen: "plan" });
-  assert.equal(r[1].categoria, "Cardio y movilidad");
-  assert.equal(r[1].fecha, "2026-11-24");
-});
-
-test("historialConPlan ignora descanso y conserva el historial", () => {
-  const h = [ses("2026-11-01", A, "Pierna")];
-  const r = historialConPlan(h, { 0: { done: true } }, "2026-11-23", () => "descanso");
-  assert.equal(r.length, 1);
-  assert.equal(r[0], h[0]);
 });

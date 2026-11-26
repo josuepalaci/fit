@@ -1,5 +1,6 @@
 import { initPlan } from "./plan.js";
 import { crearAlmacen } from "./estado.js";
+import { sembrar } from "./semilla.js";
 import { iso, mondayOf } from "./fechas.js";
 import { indexar } from "./catalogo.js";
 import { abrirTemporizador, cerrarTemporizador } from "./temporizador.js";
@@ -7,6 +8,8 @@ import { rutaDe, hashDe, RUTA_INICIAL } from "./rutas.js";
 
 /* ---------- almacén único: lo comparten el plan y todas las vistas ---------- */
 var almacen=crearAlmacen((function(){try{return localStorage;}catch(e){return {getItem:function(){throw e;},setItem:function(){throw e;}};}})(),iso(mondayOf(new Date())));
+/* las listas del plan semanal (y las iniciales, una sola vez) existen siempre */
+if(sembrar(almacen.estado,Date.now())&&!almacen.guardar())console.warn("No se pudo guardar en este dispositivo.");
 initPlan(almacen);
 
 /* ---------- vistas ----------
@@ -123,7 +126,7 @@ cargarCatalogo();
 /* ---------- actualizar ---------- */
 var toastEl=document.getElementById("toast"),toastT;
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true;},3500);}
-var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","icons/icon.svg","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/niveles.js","js/dosis.js","js/planContenido.js","js/semilla.js","js/agenda.js","js/seguimiento.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","js/vistas/hoy.js","js/vistas/ajustes.js","data/ejercicios.json"];
+var APP_FILES=["./","index.html","manifest.webmanifest","fonts/bricolage.woff2","fonts/figtree.woff2","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","icons/icon.svg","js/app.js","js/plan.js","js/arte.js","js/fechas.js","js/estado.js","js/temporizador.js","js/catalogo.js","js/ordenador.js","js/adaptar.js","js/niveles.js","js/dosis.js","js/planContenido.js","js/semilla.js","js/agenda.js","js/seguimiento.js","js/recomendar.js","js/importar.js","js/rutas.js","js/vistas/ui.js","js/vistas/biblioteca.js","js/vistas/listas.js","js/vistas/hoy.js","js/vistas/hoy/logica.js","js/vistas/hoy/sesion.js","js/vistas/hoy/textos.js","js/vistas/ajustes.js","data/ejercicios.json"];
 var refreshBtn=document.getElementById("refreshBtn");
 refreshBtn.addEventListener("click",function(){
   if(refreshBtn.classList.contains("busy"))return;
