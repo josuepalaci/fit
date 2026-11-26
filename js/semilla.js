@@ -1,5 +1,6 @@
 /* Listas que trae la app (grupo del plan e iniciales) y conversión del avance antiguo. Sin DOM. */
 import { iso, parseIso } from "./fechas.js";
+import { rutinaBase } from "./agenda.js";
 
 const PLAN = { grupo: "plan", categoria: "Plan semanal", lugar: "casa", ordenAuto: false };
 
@@ -63,14 +64,9 @@ export function sembrar(estado, ahora) {
 
 /* Lista y categoría de cada día del plan base (semana = floor(i/7)). Domingo: descanso. */
 function rutinaDelDia(i) {
-  const d = i % 7, w = Math.floor(i / 7);
-  const FUERZA = "Cuerpo completo", SUAVE = "Cardio y movilidad";
-  if (d === 0) return { listaId: "plan-fuerza-a", categoria: FUERZA };
-  if (d === 3) return { listaId: "plan-fuerza-b", categoria: FUERZA };
-  if (d === 1 || d === 4) return { listaId: "plan-caminata", categoria: SUAVE };
-  if (d === 2) return { listaId: "plan-movilidad", categoria: SUAVE };
-  if (d === 5) return { listaId: w >= 2 ? "plan-caminata" : "plan-movilidad", categoria: SUAVE };
-  return { listaId: null, categoria: "" };
+  const r = rutinaBase(Math.floor(i / 7), i % 7);
+  if (!r) return { listaId: null, categoria: "" };
+  return { listaId: r.listaId, categoria: r.tipo.startsWith("fuerza") ? "Cuerpo completo" : "Cardio y movilidad" };
 }
 
 /* Convierte una vez cada días[i].done antiguo en una sesión del historial, con la fecha de inicio

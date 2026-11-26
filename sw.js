@@ -25,6 +25,7 @@ var FILES = [
   "./js/dosis.js",
   "./js/planContenido.js",
   "./js/semilla.js",
+  "./js/agenda.js",
   "./js/recomendar.js",
   "./js/importar.js",
   "./js/rutas.js",
