@@ -209,7 +209,11 @@ test("dosis y cronómetro salen de dosisPara: series de la semana, minutos de ca
   const fc = filasDeSesion(c, caminata, indice)[0];
   assert.equal(dosisDeFila(fc, c, caminata, indice), "15–20 min");
   assert.equal(segundosDeFila(fc, c, caminata, indice), 1200);
-  assert.equal(filasCalentamiento(iniciarSesion(fuerzaA, opts({ nivel: "experto", calentamiento: cal })), cal, indice)[1].usar, "silla");
+  // el calentamiento se adapta al nivel de la sesión (y antes al lugar)
+  const calDe = (o) => filasCalentamiento(iniciarSesion(fuerzaA, opts({ calentamiento: cal, ...o })), cal, indice).map((f) => f.usar);
+  assert.deepEqual(calDe({ nivel: "principiante" }), ["marcha", "silla"]);
+  assert.deepEqual(calDe({ nivel: "experto" }), ["marcha", "mochila"]);
+  assert.deepEqual(calDe({ nivel: "experto", lugar: "gimnasio" }), ["marcha", "goblet"]);
   const fCal = filasCalentamiento(s, cal, indice);
   assert.equal(dosisDeFila(fCal[0], s, cal, indice), "5–10 min");
   assert.equal(dosisDeFila(fCal[1], s, cal, indice), "3×10");
@@ -235,10 +239,11 @@ test("rutinas del plan: solo la de hoy, las pendientes o repetir una hecha hoy",
   assert.equal(puedeEmpezarRutina({ semana: 0, slot: 0 }, ag2, h, hoy), true);
   assert.equal(puedeEmpezarRutina({ semana: 1, slot: 0 }, ag2, h, hoy), false);
   assert.equal(puedeEmpezarRutina({ semana: 0, slot: 0 }, agendaDelDia(hoy, "2026-12-07", 4, []), [], hoy), false);
-  // domingo: descanso, no se recupera la del viernes
+  // domingo: no recibe rutinas corridas, pero sí se puede recuperar la del viernes (el sábado es opcional)
   const dom = agendaDelDia("2026-11-29", LUNES, 4, []);
-  assert.deepEqual(pendientesConDia(dom, LUNES, [], "2026-11-29"), []);
-  assert.equal(puedeEmpezarRutina({ semana: 0, slot: 4 }, dom, [], "2026-11-29"), false);
+  assert.deepEqual(pendientesConDia(dom, LUNES, [], "2026-11-29").map((p) => [p.rutina.slot, p.hace]), [[4, 2]]);
+  assert.equal(puedeEmpezarRutina({ semana: 0, slot: 4 }, dom, [], "2026-11-29"), true);
+  assert.equal(puedeEmpezarRutina({ semana: 0, slot: 3 }, dom, [], "2026-11-29"), false);
   // sábado: sí se recupera la del jueves y la del viernes
   const sab = agendaDelDia("2026-11-28", LUNES, 4, []);
   assert.deepEqual(pendientesConDia(sab, LUNES, [], "2026-11-28").map((p) => [p.rutina.slot, p.hace]), [[3, 2], [4, 1]]);

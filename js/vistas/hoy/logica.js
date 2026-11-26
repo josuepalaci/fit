@@ -20,7 +20,6 @@ const sirve = (e, lugar) => e.lugar === lugar || e.lugar === "ambos";
 const principal = (e) => (e && e.musculos ? e.musculos.principal : undefined);
 const entre = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const rutinaValida = (r) => esObjeto(r) && Number.isInteger(r.semana) && r.semana >= 0 && entre(r.slot, 0, 5);
-const esDomingo = (f) => { const d = parseIso(f); return !!d && d.getDay() === 0; };
 const mismaRutina = (a, b) => !!a && !!b && a.semana === b.semana && a.slot === b.slot;
 
 export function iniciarSesion(lista, { lugar, nivel, indice, hoy, rutina, minima, prueba, calentamiento }) {
@@ -67,9 +66,9 @@ export function sesionVigente(estado) {
 export function filasDeSesion(sesion, lista, indice) {
   return adaptarLista(sesion.orden, { lugar: sesion.lugar, nivel: sesion.nivel, sustituciones: sesion.sustituciones, fijados: lista && lista.fijados }, indice);
 }
-/* El calentamiento se adapta al lugar pero no al nivel: sigue siendo suave en todos. */
+/* El calentamiento se adapta primero al lugar y luego al nivel de la sesión, como cualquier lista. */
 export function filasCalentamiento(sesion, listaCal, indice) {
-  return adaptarLista(sesion.calentamiento || [], { lugar: sesion.lugar, nivel: null, sustituciones: {}, fijados: listaCal && listaCal.fijados }, indice);
+  return adaptarLista(sesion.calentamiento || [], { lugar: sesion.lugar, nivel: sesion.nivel, sustituciones: {}, fijados: listaCal && listaCal.fijados }, indice);
 }
 
 /* Ids realmente hechos (tras lugar, nivel y sustitución), sin repetir y en el orden de la sesión. */
@@ -187,7 +186,7 @@ export function rutinasPermitidas(agenda, historial, hoy) {
   const r = [];
   if (agenda && agenda.estado === "en-curso") {
     if (agenda.hoy) r.push(agenda.hoy);
-    if (!esDomingo(hoy)) r.push(...agenda.pendientes);
+    r.push(...agenda.pendientes);
   }
   for (const s of historial || []) {
     if (s && s.fecha === hoy && s.origen === "plan" && rutinaValida(s.rutina)) r.push(rutinaBase(s.rutina.semana, s.rutina.slot));
@@ -198,10 +197,9 @@ export function puedeEmpezarRutina(rutina, agenda, historial, hoy) {
   return rutinasPermitidas(agenda, historial, hoy).some((r) => mismaRutina(r, rutina));
 }
 
-/* Las pendientes con cuántos días hace que tocaban (1 ayer, 2 anteayer), la más antigua primero.
-   El domingo es siempre descanso: ese día no se ofrece recuperar nada. */
+/* Las pendientes con cuántos días hace que tocaban (1 ayer, 2 anteayer), la más antigua primero. */
 export function pendientesConDia(agenda, inicio, historial, hoy) {
-  if (!agenda || agenda.estado !== "en-curso" || !agenda.pendientes.length || esDomingo(hoy)) return [];
+  if (!agenda || agenda.estado !== "en-curso" || !agenda.pendientes.length) return [];
   const arr = semanaEfectiva(agenda.semana, inicio, historial, hoy);
   const d = (parseIso(hoy).getDay() + 6) % 7;
   return agenda.pendientes.map((rutina) => ({ rutina, hace: d - arr.findIndex((r) => mismaRutina(r, rutina)) }))
