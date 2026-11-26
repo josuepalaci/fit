@@ -33,9 +33,24 @@ test("datos de la versión publicada: el avance y la racha se ven tras migrar, d
 });
 
 test("avancePlan cuenta cada rutina obligatoria una vez, sin sábado ni domingo ni semanas fuera del plan", () => {
-  const s = (semana, slot, o) => ({ fecha: "2026-11-24", origen: "plan", rutina: { semana, slot }, ...o });
-  const e = { weeks: 4, historial: [s(0, 0), s(0, 0), s(0, 3), s(0, 5), s(0, 6), s(4, 0), { fecha: "2026-11-24", origen: "lista" }, null] };
-  assert.deepEqual(avancePlan(e), { hechas: 2, previstas: 20 });
+  const s = (semana, slot, fecha) => ({ fecha: fecha || "2026-11-24", origen: "plan", rutina: { semana, slot } });
+  const e = { start: "2026-11-23", weeks: 4, historial: [s(0, 0), s(0, 0), s(0, 3), s(0, 5), s(0, 6), s(4, 0, "2026-12-21"), s(1, 0, "2026-12-01"),
+    { fecha: "2026-11-24", origen: "lista" }, null] };
+  assert.deepEqual(avancePlan(e), { hechas: 3, previstas: 20 });
+});
+
+test("mover el inicio: lo hecho fuera de su semana deja de contar en el avance y en la semana", () => {
+  const e = publicado();
+  migrarAvance(e);
+  assert.equal(avancePlan(e).hechas, 2);
+  e.start = "2026-11-30";
+  assert.equal(avancePlan(e).hechas, 0);
+  assert.equal(semanasDelCalendario(e, "2026-12-01")[0].hechas, 0);
+  e.start = "2026-11-16"; // el 23 y el 24 caen ahora en la semana 1, pero sus rutinas son de la semana 0
+  assert.equal(avancePlan(e).hechas, 0);
+  assert.deepEqual(semanasDelCalendario(e, "2026-11-26").map((w) => w.hechas), [0, 0, 0, 0]);
+  e.start = "2026-11-23";
+  assert.equal(avancePlan(e).hechas, 2);
 });
 
 test("el calendario marca extra y parcial, y no muestra días antes del inicio", () => {

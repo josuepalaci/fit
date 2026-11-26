@@ -1,7 +1,7 @@
 /* Plan: seguimiento de solo lectura. Racha, avance del plan y calendario por bloques de 4 semanas
    con el estado de cada día; tocar un día muestra lo que se hizo. Aquí no se marca ningún día:
    todo sale del historial (y de la sesión en curso). Las funciones puras de arriba se prueban en Node. */
-import { agendaDelDia, semanaEfectiva, rutinaBase } from "../agenda.js";
+import { agendaDelDia, semanaEfectiva, rutinaBase, cuentaEnSemana } from "../agenda.js";
 import { estadoDelDia, racha } from "../seguimiento.js";
 import { NIVEL_INFO, semanaDelPlan } from "../planContenido.js";
 import { iso, parseIso, mondayOf, diasEntre } from "../fechas.js";
@@ -25,15 +25,15 @@ export function lunesDelPlan(start) {
 }
 const sumarDias = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-/* Rutinas obligatorias (lunes a viernes) hechas sobre las previstas. Cuenta cada rutina una vez,
-   aunque se repita o se recupere otro día; el sábado opcional y el domingo no cuentan. */
+/* Rutinas obligatorias (lunes a viernes) hechas sobre las previstas, con la misma regla que la agenda
+   (cuentaEnSemana). Cuenta cada rutina una vez, aunque se repita o se recupere otro día; el sábado opcional y el domingo no cuentan. */
 export function avancePlan(estado) {
   const w = semanas(estado);
   const hechas = new Set();
   (Array.isArray(estado.historial) ? estado.historial : []).forEach((s) => {
-    if (!esObjeto(s) || s.origen !== "plan" || !esObjeto(s.rutina)) return;
+    if (!esObjeto(s) || !esObjeto(s.rutina)) return;
     const { semana, slot } = s.rutina;
-    if (Number.isInteger(semana) && semana >= 0 && semana < w && Number.isInteger(slot) && slot >= 0 && slot <= 4) hechas.add(semana + "-" + slot);
+    if (Number.isInteger(semana) && semana >= 0 && semana < w && slot >= 0 && slot <= 4 && cuentaEnSemana(s, semana, estado.start)) hechas.add(semana + "-" + slot);
   });
   return { hechas: hechas.size, previstas: w * 5 };
 }
@@ -52,10 +52,8 @@ export function semanasDelCalendario(estado, hoy) {
       const fecha = iso(sumarDias(lunes, w * 7 + d));
       return { i: w * 7 + d, fecha, rutina, estado: estadoDelDia(fecha, hist, estado.sesionActiva), hoy: fecha === hoy, futuro: fecha > hoy };
     });
-    // por fecha, como las celdas: si se cambió el inicio, lo hecho antes se queda en sus días
-    const desde = dias[0].fecha, hasta = dias[6].fecha;
-    const hechas = new Set(hist.filter((s) => esObjeto(s) && s.origen === "plan" && esObjeto(s.rutina) && s.fecha >= desde && s.fecha <= hasta
-      && Number.isInteger(s.rutina.slot) && s.rutina.slot >= 0 && s.rutina.slot <= 4).map((s) => s.rutina.slot)).size;
+    const hechas = new Set(hist.filter((s) => cuentaEnSemana(s, w, estado.start) && s.rutina.slot >= 0 && s.rutina.slot <= 4)
+      .map((s) => s.rutina.slot)).size;
     out.push({ semana: w, nombre: semanaDelPlan(estado.level, w).nombre, hechas, dias });
   }
   return out;

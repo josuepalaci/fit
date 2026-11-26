@@ -29,6 +29,16 @@ function lunesInicio(inicio) {
 const delPlan = (s) => s && typeof s === "object" && s.origen === "plan" && s.rutina && typeof s.rutina === "object"
   && Number.isInteger(s.rutina.semana) && Number.isInteger(s.rutina.slot) && aIso(s.fecha) !== null;
 
+/* ¿La sesión cuenta para una rutina de la semana `semana`? Solo si es del plan, su rutina es de esa semana
+   y su fecha cae entre el lunes y el domingo de esa semana según el inicio actual. Cambiar el inicio
+   nunca mueve lo hecho: lo que queda fuera de su semana deja de contar como hecho. */
+export function cuentaEnSemana(s, semana, inicio) {
+  const lunes0 = lunesInicio(inicio);
+  if (!lunes0 || !delPlan(s) || s.rutina.semana !== semana) return false;
+  const dia = diasEntre(lunes0, aIso(s.fecha)) - semana * 7;
+  return dia >= 0 && dia <= 6;
+}
+
 function calcular(semana, lunes0, historial, hoyIso) {
   const arr = [];
   for (let d = 0; d < 7; d++) arr.push(rutinaBase(semana, d));
@@ -36,12 +46,11 @@ function calcular(semana, lunes0, historial, hoyIso) {
   if (!lunes0) return { arr, hechas };
   const b = parseIso(lunes0);
   const lunes = iso(new Date(b.getFullYear(), b.getMonth(), b.getDate() + semana * 7));
+  // Fuera de su semana (p. ej. tras mover el inicio) no cuentan ni desplazan.
   const sesiones = (Array.isArray(historial) ? historial : [])
-    .filter((s) => delPlan(s) && s.rutina.semana === semana && (!hoyIso || aIso(s.fecha) <= hoyIso))
+    .filter((s) => cuentaEnSemana(s, semana, lunes0) && (!hoyIso || aIso(s.fecha) <= hoyIso))
     .map((s, i) => ({ slot: s.rutina.slot, dia: diasEntre(lunes, aIso(s.fecha)), i }));
-  // Fuera de su semana: cuentan como hechas, no desplazan.
-  sesiones.filter((s) => s.dia < 0 || s.dia > 6).forEach((s) => hechas.add(s.slot));
-  sesiones.filter((s) => s.dia >= 0 && s.dia <= 6)
+  sesiones
     .sort((a, b) => a.dia - b.dia || a.i - b.i)
     .forEach(({ slot, dia }) => {
       const p = arr.findIndex((r) => r && r.slot === slot);

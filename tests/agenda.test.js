@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agendaDelDia, semanaEfectiva, rutinaBase } from "../js/agenda.js";
+import { agendaDelDia, semanaEfectiva, rutinaBase, cuentaEnSemana } from "../js/agenda.js";
 
 const INICIO = "2026-11-23"; // lunes
 const ses = (fecha, semana, slot, extra = {}) => ({ id: fecha + "-" + slot + (extra.id || ""), fecha, listaId: null, categoria: "", lugar: "casa",
@@ -144,7 +144,7 @@ test("una sesión de otra semana no desplaza ni marca nada", () => {
   const h = [ses("2026-11-27", 1, 3)];
   const sem = semanaEfectiva(0, INICIO, h, "2026-11-27");
   assert.deepEqual(tipos(sem), ["fuerza-a@0", "camina@1", "movil@2", "fuerza-b@3", "camina@4", "movil?@5", null]);
-  // sesión de la semana 0 fechada fuera de su semana: cuenta como hecha pero no desplaza
+  // sesión de la semana 0 fechada fuera de su semana: ni cuenta como hecha ni desplaza
   const h2 = [ses("2026-12-01", 0, 3)];
   const sem2 = semanaEfectiva(0, INICIO, h2, "2026-12-01");
   assert.deepEqual(tipos(sem2), ["fuerza-a@0", "camina@1", "movil@2", "fuerza-b@3", "camina@4", "movil?@5", null]);
@@ -180,4 +180,22 @@ test("entradas inválidas no lanzan", () => {
   assert.equal(agendaDelDia("2026-11-26", undefined, 4, null).estado, "antes");
   assert.doesNotThrow(() => agendaDelDia("2026-11-26", INICIO, 4, [{ fecha: "mal", origen: "plan", rutina: { semana: 0, slot: 1 } }, { origen: "plan", rutina: null }]));
   assert.equal(semanaEfectiva(0, "nada", [], "2026-11-26").length, 7);
+});
+
+test("mover el inicio no mueve lo hecho: la rutina vuelve a estar sin hacer", () => {
+  const h = [ses("2026-11-23", 0, 0), ses("2026-11-24", 0, 1)];
+  const lun = agendaDelDia("2026-11-25", INICIO, 4, h);
+  assert.deepEqual(tiposP(lun.pendientes), []);
+  // el inicio pasa al lunes 30: las sesiones del 23 y 24 quedan antes de la semana 0
+  const tarde = agendaDelDia("2026-12-01", "2026-11-30", 4, h);
+  assert.equal(tarde.hoy.tipo, "camina");
+  assert.equal(tarde.hechaHoy, false);
+  assert.deepEqual(tiposP(tarde.pendientes), ["fuerza-a@0"]);
+  // el inicio pasa al lunes 16: el 23 cae en la semana 1, pero la sesión es de la semana 0
+  assert.equal(cuentaEnSemana(h[0], 0, "2026-11-16"), false);
+  assert.equal(cuentaEnSemana(h[0], 1, "2026-11-16"), false);
+  assert.equal(cuentaEnSemana(h[0], 0, INICIO), true);
+  assert.equal(cuentaEnSemana(h[0], 0, "2026-11-26"), true); // cualquier día de la semana da el mismo lunes
+  assert.equal(cuentaEnSemana({ ...h[0], origen: "lista" }, 0, INICIO), false);
+  assert.equal(cuentaEnSemana(h[0], 0, "x"), false);
 });
