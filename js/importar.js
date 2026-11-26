@@ -290,12 +290,28 @@ function importar(datos,idsCatalogo,previos,plan){
 
 var AVANCE_CLAVES=["days","notes","start","weeks","level"];
 
+/* Los ejercicios propios que usan esas listas (ejercicios, fijados o claves de dosis), y los equivalentes
+   propios de estos, en su orden. */
+function propiosUsados(propios,listas){
+  var ids=new Set();
+  listas.forEach(function(l){
+    [].concat(l.ejercicios||[],l.fijados||[],Object.keys(l.dosis||{})).forEach(function(id){ids.add(id);});
+  });
+  /* un Set recorre también lo que se le añade mientras tanto */
+  ids.forEach(function(id){
+    propios.forEach(function(p){if(p.id===id)(p.equivalentes||[]).forEach(function(q){ids.add(q);});});
+  });
+  return propios.filter(function(p){return ids.has(p.id);});
+}
+
 /* Versión 2: todo lo del archivo. Versión 1: solo listas, propios e historial; se conservan las listas
-   y las sesiones del plan locales y el avance. */
+   y las sesiones del plan locales, los ejercicios propios que esas listas usan y el avance. Si el archivo
+   trae otro ejercicio con el id de uno conservado, el del archivo cambia de id, como al combinar. */
 export function reemplazar(estado,datos,idsCatalogo){
   var v2=datos.version===2;
   var previas=v2?[]:copiar((estado.listas||[]).filter(function(l){return IDS_PLAN.has(l.id);}));
-  var r=importar(datos,idsCatalogo,{propios:[],listas:previas},v2?"archivo":"local");
+  var propios=v2?[]:copiar(propiosUsados(estado.propios||[],previas));
+  var r=importar(datos,idsCatalogo,{propios:propios,listas:previas},v2?"archivo":"local");
   var delPlan=v2?[]:copiar((estado.historial||[]).filter(function(s){return s.origen==="plan";}));
   r.historial=identificarSesiones(delPlan.concat(r.historial));
   var avance={};

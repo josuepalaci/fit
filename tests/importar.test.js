@@ -445,3 +445,33 @@ test("v2: ids repetidos en el archivo se reasignan y nada muta la entrada", () =
   }
   assert.deepEqual(reemplazar(e, v.datos, CAT).historial.map((s) => s.id), ["a", "s-2026-11-02-1"]);
 });
+
+test("v1 reemplazar conserva los ejercicios propios que usan las listas del plan locales", () => {
+  const propio = (id, nombre, equivalentes = []) => ({ id, nombre, musculos: { principal: "core", secundarios: [] }, tipo: "core", lugar: "ambos",
+    patron: "core-estatico", medida: "reps", dosis: "3×10", equipo: [], equivalentes, instrucciones: "" });
+  const delPlan = (id, extra) => ({ id, nombre: id, grupo: "plan", categoria: "Plan semanal", lugar: "casa", ordenAuto: false, creada: 1, ejercicios: [], ...extra });
+  const estado = {
+    days: {}, notes: {}, start: "2026-11-23", weeks: 4, level: "intermedio", historial: [],
+    propios: [propio("u-a", "En ejercicios", ["u-eq"]), propio("u-b", "Fijado"), propio("u-c", "Con dosis"), propio("u-eq", "Equivalente"), propio("u-libre", "Sin uso en el plan")],
+    listas: [delPlan("plan-fuerza-a", { ejercicios: ["u-a"], fijados: ["u-b"], dosis: { "u-c": "2×5" } })]
+  };
+  const antes = JSON.stringify(estado);
+  const archivo = {
+    app: "rutina", version: 1, historial: [{ fecha: "2026-11-20", listaId: "l-v1", categoria: "Core", lugar: "casa", hechos: ["u-a"], origen: "lista" }],
+    propios: [propio("u-a", "Otro con el mismo id"), propio("u-c", "Con dosis"), propio("u-nuevo", "Nuevo", ["u-a"])],
+    listas: [{ id: "l-v1", nombre: "Del archivo", categoria: "Core", lugar: "casa", ejercicios: ["u-a", "u-c", "u-nuevo"], fijados: ["u-a"], dosis: { "u-a": "1×1" }, ordenAuto: true, creada: 1 }]
+  };
+  const v = validarArchivo(archivo);
+  assert.equal(v.ok, true);
+  const r = reemplazar(estado, v.datos, new Set());
+  const nombres = Object.fromEntries(r.propios.map((p) => [p.id, p.nombre]));
+  assert.deepEqual(nombres, { "u-a": "En ejercicios", "u-b": "Fijado", "u-c": "Con dosis", "u-eq": "Equivalente", "u-a-2": "Otro con el mismo id", "u-nuevo": "Nuevo" });
+  assert.deepEqual(r.listas.find((l) => l.id === "plan-fuerza-a"), estado.listas[0]);
+  const delArchivo = r.listas.find((l) => l.id === "l-v1");
+  assert.deepEqual([delArchivo.ejercicios, delArchivo.fijados, delArchivo.dosis], [["u-a-2", "u-c", "u-nuevo"], ["u-a-2"], { "u-a-2": "1×1" }]);
+  assert.deepEqual(r.propios.find((p) => p.id === "u-nuevo").equivalentes, ["u-a-2"]);
+  assert.equal(JSON.stringify(estado), antes);
+  assert.equal(validarArchivo(exportar(r, "2026-11-26")).ok, true);
+  /* repetirlo no acumula copias */
+  assert.deepEqual(reemplazar(r, v.datos, new Set()).propios, r.propios);
+});

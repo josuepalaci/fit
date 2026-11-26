@@ -11,7 +11,7 @@ La app tiene cuatro secciones en el menú inferior y una de ajustes (el engrane)
 - **Hoy:** eliges nivel y dónde estás (casa o gimnasio). Arriba, la rutina del plan semanal que toca; debajo, el ejercicio libre, con tus listas por categoría y la que llevas más tiempo sin hacer como recomendada. La sesión guiada permite marcar ejercicios, usar el cronómetro y retomarla si cierras la app. Solo hay una sesión a la vez.
 - **Listas:** dos grupos. *Plan semanal* (las listas que usa el plan) y *Mis listas*, por categoría, con orden automático (movilidad, compuestos, aislamiento, core, cardio) o el que tú pongas. La app trae algunas ya armadas, que puedes editar o borrar (no vuelven a aparecer). En cualquier lista puedes fijar un ejercicio o cambiar su dosis.
 - **Biblioteca:** más de 140 ejercicios en español con búsqueda y filtros por músculo, lugar y equipo. Puedes crear, editar, duplicar y borrar ejercicios propios.
-- **Plan:** seguimiento de solo lectura: racha, avance del plan y calendario. Al tocar un día se ve qué se hizo.
+- **Plan:** seguimiento de solo lectura: racha, avance del plan y calendario. Al tocar un día se ve qué se hizo. En la última semana, o al terminar, Hoy y Plan ofrecen **Seguir 4 semanas más**.
 - **Ajustes:** nivel, fecha de inicio del plan, exportar e importar un respaldo y borrar datos.
 
 También: cronómetro con sonido y vibración opcionales (se activan o desactivan en el propio cronómetro), modo claro y oscuro automático y botón para actualizar la app.
@@ -28,13 +28,13 @@ También: cronómetro con sonido y vibración opcionales (se activan o desactiva
 | Domingo | Descanso, repaso y notas de la semana |
 
 - Sus listas son Fuerza A, Fuerza B, Caminata, Movilidad, Calentamiento y Versión mínima. Se pueden editar (agregar, quitar, reordenar, fijar un ejercicio, cambiar su dosis) y volver con **Restaurar original**; no se pueden borrar.
-- Todo se expresa en series × repeticiones o series × tiempo. En Fuerza A y B las series las marcan la semana y el nivel; los minutos de caminata, también. Una dosis que hayas cambiado se respeta.
+- Las dosis se expresan en series × repeticiones o series × tiempo; la caminata, la versión mínima y otros ejercicios continuos usan solo un tiempo, sin series. En Fuerza A y B las series las marcan la semana y el nivel; la semana y el nivel marcan también los minutos de caminata. Una dosis que hayas cambiado se respeta, salvo que el ejercicio se sustituya por otro.
 - Dura 4 semanas y se puede seguir de 4 en 4 hasta 52. La fecha de inicio (siempre un lunes) se cambia en Ajustes; cambiarla no mueve lo ya hecho.
 - Las sesiones de fuerza incluyen calentamiento. La **versión mínima** de 5 minutos es la alternativa para días con poca energía.
 
 ### Recuperar una rutina
 
-Solo cuenta lo que se hace en el día: no se marcan días pasados. Si la rutina de ayer o de anteayer (de la misma semana) quedó sin hacer, Hoy la ofrece, la más antigua primero. Al recuperarla, las siguientes de esa semana se corren: el sábado opcional absorbe el desplazamiento, lo que no quepa antes del domingo queda sin hacer y nada pasa a la semana siguiente. El domingo siempre es descanso. La sesión se registra en la fecha en que se hizo.
+Solo cuenta lo que se hace en el día: no se marcan días pasados. Si la rutina de ayer o de anteayer (de la misma semana) quedó sin hacer, Hoy la ofrece, la más antigua primero. Si la recuperas de lunes a sábado, las siguientes de esa semana se corren: el sábado opcional absorbe el desplazamiento y lo que no quepa antes del domingo queda sin hacer. El domingo es descanso, pero todavía se puede recuperar ahí la rutina del viernes. Nada pasa a la semana siguiente. La sesión se registra en la fecha en que se hizo.
 
 ### Al terminar y repetir
 
@@ -44,7 +44,7 @@ Al terminar se puede **repetir** la sesión, **probar el nivel siguiente** (solo
 
 El nivel (Principiante, Intermedio o Experto) es el mismo para toda la app y se cambia en Hoy o en Ajustes. Con al menos cuatro sesiones con esfuerzo registrado, Hoy puede sugerir subir o bajar.
 
-- **Familias de progresión:** ejercicios del mismo músculo principal, patrón y lugar, ordenados por nivel (`familia` y `nivel` 1, 2 o 3). Al mostrar o entrenar una lista, primero se adapta al lugar (equivalentes) y después se toma el miembro de la familia con tu nivel o el más cercano (en empate, el más fácil). Sin familia, no cambia.
+- **Familias de progresión:** ejercicios del mismo músculo principal, patrón y lugar, ordenados por nivel (`familia` y `nivel` 1, 2 o 3). Al ver o entrenar una lista en Hoy (en Listas se muestra tal como la guardaste), primero se adapta al lugar (equivalentes) y después se toma el miembro de la familia con tu nivel o el más cercano (en empate, el más fácil). Sin familia, no cambia.
 - La lista guarda lo que elegiste: la adaptación nunca la modifica. Un ejercicio **fijado** no cambia por nivel (sí por lugar).
 - **Dosis:** la del catálogo es la de intermedio; en tus listas, principiante hace una serie menos (mínimo 1) y experto una más. Los tiempos sin series (caminata, cardio) no cambian así.
 
@@ -69,9 +69,9 @@ Todo se guarda en el `localStorage` del navegador (clave `rutina4sem.v1`), solo 
 - **Respaldo (versión 2):** Ajustes › Exportar respaldo descarga `rutina-respaldo-AAAA-MM-DD.json` con tus listas (también las del plan), ejercicios propios, historial, avance y notas del plan, fecha de inicio, semanas y nivel. No incluye el lugar elegido, el ajuste de sonido ni la sesión a medias.
 - **Importar:** muestra un resumen del archivo y permite elegir. Un archivo inválido no cambia nada.
   - *Combinar:* une listas, ejercicios e historial sin duplicar y completa días y notas que falten. Tus listas del plan, inicio, semanas y nivel se quedan como están.
-  - *Reemplazar:* con un archivo versión 2, todo pasa a ser lo del archivo y se descarta la sesión del plan a medias. Con uno antiguo (versión 1) solo se reemplazan tus listas, ejercicios propios y sesiones libres; el plan no cambia.
+  - *Reemplazar:* con un archivo versión 2, todo pasa a ser lo del archivo y se descarta la sesión del plan a medias. Con uno antiguo (versión 1) solo se reemplazan tus listas, ejercicios propios y sesiones libres; el plan no cambia y se conservan los ejercicios propios que usan sus listas.
 - **Borrar avance del plan** (Ajustes): quita las sesiones y los días del plan, las notas y las semanas extra. Las sesiones libres y las listas se conservan.
-- **Borrar listas y ejercicios propios:** quita tus listas, ejercicios propios y sesiones libres, y restaura las listas del plan.
+- **Borrar listas y ejercicios propios:** quita tus listas, ejercicios propios y sesiones libres, descarta la sesión en curso (también si es del plan) y restaura las listas del plan.
 - La vibración funciona en Android; iPhone no permite vibrar desde páginas web.
 - El sonido en iPhone no suena si el interruptor lateral está en silencio.
 

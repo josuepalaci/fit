@@ -45,7 +45,7 @@ function fechaTx(f) {
 const MODO_IMPORTAR = {
   1: {
     combinar: "Se agregan las listas, los ejercicios propios y el historial del archivo; lo repetido no se duplica. Tus listas del plan, el avance y el nivel no cambian.",
-    reemplazar: "Es un respaldo antiguo: se reemplazan tus listas, ejercicios propios y sesiones libres por los del archivo. Las listas del plan, sus sesiones, las notas, el inicio, las semanas y el nivel no cambian."
+    reemplazar: "Es un respaldo antiguo: se reemplazan tus listas, ejercicios propios y sesiones libres por los del archivo. Las listas del plan, los ejercicios propios que usan, sus sesiones, las notas, el inicio, las semanas y el nivel no cambian."
   },
   2: {
     combinar: "Se agrega lo del archivo y se completan los días y notas que te falten; lo repetido no se duplica. Tus listas del plan, el inicio, las semanas y el nivel no cambian.",
@@ -144,7 +144,7 @@ export function montar(contenedor, ctx) {
   }
   pintarNivel();
   const nivelBloque = seccion("Nivel", nivelCaja, nivelTx,
-    el("p", { class: "hint", text: "Cambia ejercicios y series al entrenar. Los ejercicios fijados no se sustituyen y tus dosis no cambian. Una sesión a medias sigue con su nivel." }));
+    el("p", { class: "hint", text: "Cambia ejercicios y series al entrenar. Los fijados no se sustituyen por nivel, aunque sí según el lugar; tu dosis no se usa en un sustituto. Una sesión a medias sigue con su nivel." }));
 
   /* ===== plan semanal: fecha de inicio (siempre el lunes de la semana elegida) ===== */
   const idInicio = idUnico("aj-inicio");
