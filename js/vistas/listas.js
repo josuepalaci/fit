@@ -95,7 +95,9 @@ export function dosisEditada(lista, id) {
   return typeof d === "string" ? d : "";
 }
 
-/* Dosis propia de la lista para un ejercicio; vacía, se vuelve a la sugerida. */
+/* Dosis propia de la lista para un ejercicio; vacía, se vuelve a la sugerida (sigue fijado si lo estaba).
+   Escribir una dosis también fija el ejercicio: así el nivel no lo cambia por otro con su propia dosis.
+   Soltarlo después (alternarFijado) conserva la dosis, que solo se usa si se hace ese mismo ejercicio. */
 export function ponerDosis(lista, id, textoDosis) {
   if (!idsDe(lista).includes(id) || PROHIBIDAS.has(id)) return;
   const t = texto(textoDosis);
@@ -109,6 +111,7 @@ export function ponerDosis(lista, id, textoDosis) {
   const dosis = lista.dosis && typeof lista.dosis === "object" && !Array.isArray(lista.dosis) ? lista.dosis : {};
   dosis[id] = t;
   lista.dosis = dosis;
+  if (!estaFijado(lista, id)) alternarFijado(lista, id);
 }
 
 /* Devuelve una lista del plan a su contenido original (en el mismo objeto, o la crea si falta) y
@@ -335,12 +338,15 @@ export function montar(contenedor, ctx) {
         const fijado = estaFijado(lista, ejId);
         const suya = dosisEditada(lista, ejId);
         const marcas = [fijado ? el("span", { class: "insignia", text: "Fijado" }) : null, suya ? el("span", { class: "insignia tenue", text: "Dosis tuya" }) : null].filter(Boolean);
+        const soloEste = suya && !fijado ? el("span", { class: "fila-meta", text: "Tu dosis solo se usa si se hace este mismo ejercicio." }) : null;
         return el("li", { class: "paso", "data-id": ejId },
           el("span", { class: "paso-num", "aria-hidden": "true", text: String(i + 1) }),
-          el("button", { type: "button", class: "paso-abrir", "data-accion": "ajustar", "aria-label": "«" + e.nombre + "»: fijar o cambiar la dosis", onclick: () => abrirAjustes(ejId) },
+          el("button", { type: "button", class: "paso-abrir", "data-accion": "ajustar", onclick: () => abrirAjustes(ejId) },
             el("span", { class: "fila-nom", text: e.nombre }),
             el("span", { class: "fila-meta", text: [metaSinDosis(e), suya || e.dosis].filter(Boolean).join(" · ") }),
-            marcas.length ? el("span", { class: "paso-marcas" }, marcas) : null),
+            soloEste,
+            marcas.length ? el("span", { class: "paso-marcas" }, marcas) : null,
+            el("span", { class: "solo-lector", text: ". Fijar o cambiar la dosis" })),
           el("span", { class: "paso-mover" },
             boton("subir", ICONO.arriba, "Subir «" + e.nombre + "»", i === 0, () => mover(ejId, -1)),
             boton("bajar", ICONO.abajo, "Bajar «" + e.nombre + "»", i === ids.length - 1, () => mover(ejId, 1))),
@@ -379,6 +385,19 @@ export function montar(contenedor, ctx) {
       const fid = idUnico("aj");
       const fijar = el("input", { type: "checkbox", id: fid + "-fijar", checked: estaFijado(lista, ejId) });
       const dosis = el("input", { type: "text", id: fid + "-dosis", value: dosisEditada(lista, ejId), maxlength: "40", autocomplete: "off", placeholder: "La que ajusta la app", "aria-describedby": fid + "-ay-dosis" });
+      const guardada = dosisEditada(lista, ejId);
+      /* aviso en vivo: escribir una dosis fija; sin fijar, una dosis guardada solo vale para este mismo ejercicio */
+      const estadoDosis = el("p", { class: "hint", id: fid + "-estado", role: "status", "aria-live": "polite" });
+      function avisarDosis() {
+        const t = dosis.value.trim();
+        if (t && t !== guardada && !fijar.checked) fijar.checked = true;
+        estadoDosis.textContent = t && !fijar.checked
+          ? "Sin fijar, esta dosis solo se usa cuando se hace este mismo ejercicio; si el nivel lo cambia por otro, se usa la dosis de ese."
+          : t ? "Fijado por tener una dosis escrita." : "";
+        estadoDosis.hidden = !estadoDosis.textContent;
+      }
+      dosis.addEventListener("input", avisarDosis);
+      fijar.addEventListener("change", avisarDosis);
       const form = el("form", { class: "formulario", novalidate: true, id: fid + "-form" },
         el("label", { class: "opcion", for: fijar.id }, fijar,
           el("span", { class: "fila-tx" },
@@ -386,7 +405,10 @@ export function montar(contenedor, ctx) {
             el("span", { class: "fila-meta", text: "El nivel no lo cambiará. Sí se adapta si entrenas en otro lugar." }))),
         el("div", { class: "campo" },
           el("div", { class: "field" }, el("label", { for: dosis.id, text: "Dosis en esta lista" }), dosis),
-          el("p", { class: "hint", id: fid + "-ay-dosis", text: "Por ejemplo 3×12 o 3×40 s. Si la escribes, ni el nivel ni la semana la cambian. Vacía, la app la ajusta sola (sugerida: " + (e.dosis || "la del ejercicio") + ")." })));
+          el("p", { class: "hint", id: fid + "-ay-dosis", text: "Por ejemplo 3×12 o 3×40 s. Al escribir una dosis, el ejercicio queda fijado: el nivel no lo cambiará. Si entrenas en otro lugar, se usa la dosis del ejercicio que lo sustituye. Vacía, la app la ajusta sola (sugerida: " + (e.dosis || "la del ejercicio") + ")." }),
+          estadoDosis));
+      dosis.setAttribute("aria-describedby", fid + "-ay-dosis " + estadoDosis.id);
+      avisarDosis();
       form.addEventListener("submit", (ev) => { ev.preventDefault(); guardarAjustes(); });
       const ha = hoja({ titulo: e.nombre, alCerrar: () => queueMicrotask(() => {
         const li = pasoDe(ejId);
@@ -397,9 +419,12 @@ export function montar(contenedor, ctx) {
         el("button", { type: "button", class: "ghost", text: "Cancelar", onclick: () => ha.cerrar() })
       ]);
       ha.enfocarTitulo();
+      /* una dosis nueva fija el ejercicio (ponerDosis); si no cambió, manda la casilla */
       function guardarAjustes() {
-        if (estaFijado(lista, ejId) !== fijar.checked) alternarFijado(lista, ejId);
-        ponerDosis(lista, ejId, dosis.value);
+        const nueva = dosis.value.trim();
+        ponerDosis(lista, ejId, nueva);
+        const quiere = fijar.checked || (!!nueva && nueva !== guardada);
+        if (estaFijado(lista, ejId) !== quiere) alternarFijado(lista, ejId);
         guardarOAvisar(almacen, "Cambios guardados");
         pintarDetalle();
         pintar();

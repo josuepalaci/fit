@@ -4,13 +4,14 @@ import {
   iniciarSesion, terminarSesion, sesionVigente, idsUsados, filasDeSesion, filasCalentamiento, opcionesCambio,
   cambiarSustitucion, alternarHecho, alternarCalentado, listasEmpezables, recomendacionLibre, ultimaVez,
   dosisDeFila, segundosDeFila, rutinasPermitidas, puedeEmpezarRutina, pendientesConDia, extenderPlan,
-  restaurarListaPlan, nivelDePrueba, notaDeRutina, haMarcado
+  nivelDePrueba, notaDeRutina, haMarcado
 } from "../js/vistas/hoy.js";
 import { indexar } from "../js/catalogo.js";
 import { normalizarEstado } from "../js/estado.js";
 import { exportar, validarArchivo } from "../js/importar.js";
 import { agendaDelDia } from "../js/agenda.js";
 import { listaPlanOriginal } from "../js/semilla.js";
+import { restaurarLista } from "../js/vistas/listas.js";
 
 const E = (id, o) => ({
   id, nombre: id, tipo: "compuesto", lugar: "casa", patron: "sentadilla", medida: "reps", dosis: "3×10",
@@ -139,12 +140,12 @@ test("una lista del plan vaciada no se puede empezar y se restaura en el sitio",
   assert.deepEqual(listasEmpezables([vacia, { ...fuerzaA, ejercicios: ["borrado"] }], indice), []);
   const estado = { listas: [{ ...listaPlanOriginal("plan-fuerza-a", 5), ejercicios: [], nombre: "Mía", dosis: { x: "1" } }] };
   const obj = estado.listas[0];
-  assert.equal(restaurarListaPlan(estado, "plan-fuerza-a", 9), true);
+  assert.equal(restaurarLista(estado, "plan-fuerza-a", 9), true);
   assert.equal(estado.listas[0], obj);
   assert.deepEqual(obj, listaPlanOriginal("plan-fuerza-a", 9));
-  assert.equal(restaurarListaPlan(estado, "l-otra", 9), false);
+  assert.equal(restaurarLista(estado, "l-otra", 9), false);
   const sin = { listas: [] };
-  assert.equal(restaurarListaPlan(sin, "plan-minima", 9), true);
+  assert.equal(restaurarLista(sin, "plan-minima", 9), true);
   assert.equal(sin.listas[0].id, "plan-minima");
 });
 

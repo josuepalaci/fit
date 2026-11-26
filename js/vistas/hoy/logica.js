@@ -8,7 +8,6 @@ import { dosisPara } from "../../dosis.js";
 import { semanaDelPlan, NIVEL_INFO } from "../../planContenido.js";
 import { rutinaBase, semanaEfectiva } from "../../agenda.js";
 import { recomendar } from "../../recomendar.js";
-import { listaPlanOriginal } from "../../semilla.js";
 import { segundosDe } from "../../temporizador.js";
 import { parseIso } from "../../fechas.js";
 import { ejerciciosVisibles } from "../listas.js";
@@ -212,18 +211,6 @@ export function extenderPlan(estado) {
   const w = Number.isInteger(estado.weeks) ? estado.weeks : 4;
   if (w >= 52) return false;
   estado.weeks = Math.min(52, w + 4);
-  return true;
-}
-
-/* Vuelve una lista del plan a su contenido original, en el mismo objeto (o la crea si falta). */
-export function restaurarListaPlan(estado, id, ahora) {
-  const original = listaPlanOriginal(id, ahora);
-  if (!original) return false;
-  if (!Array.isArray(estado.listas)) estado.listas = [];
-  const l = estado.listas.find((x) => x && x.id === id);
-  if (!l) { estado.listas.push(original); return true; }
-  for (const k of Object.keys(l)) delete l[k];
-  Object.assign(l, original);
   return true;
 }
 

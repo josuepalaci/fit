@@ -6,11 +6,11 @@ import { NIVEL_INFO, semanaDelPlan, PREGUNTAS } from "../planContenido.js";
 import { sugerirNivel } from "../seguimiento.js";
 import { parseIso, mondayOf } from "../fechas.js";
 import { el, ICONO, abrirHoja, confirmar, avisar, guardarOAvisar, grupoOpciones, idUnico, selector } from "./ui.js";
-import { nEjercicios, nombreDe, CATEGORIAS, SIN_CATEGORIA } from "./listas.js";
+import { nEjercicios, nombreDe, CATEGORIAS, SIN_CATEGORIA, restaurarLista } from "./listas.js";
 import { LUGAR_TX } from "./biblioteca.js";
 import {
   NIVELES, iniciarSesion, sesionVigente, filasDeSesion, dosisDeFila, listasEmpezables, listasLibres, recomendacionLibre,
-  ultimaVez, puedeEmpezarRutina, pendientesConDia, extenderPlan, restaurarListaPlan, notaDeRutina
+  ultimaVez, puedeEmpezarRutina, pendientesConDia, extenderPlan, notaDeRutina
 } from "./hoy/logica.js";
 import { crearSesion } from "./hoy/sesion.js";
 import { MES_LARGO, DIAS, fechaCorta, haceTx, nHechos, categoriaDe, GENERICO, TIPO_CLASE, TIPO_ARTE, HACE_TX } from "./hoy/textos.js";
@@ -251,11 +251,12 @@ export function montar(contenedor, ctx) {
     const l = listaDe(id);
     const si = await confirmar({
       titulo: "¿Restaurar la lista original?", dentro: contenedor, si: "Restaurar", no: "Cancelar",
-      texto: ["«" + nombreDe(l || { nombre: "" }) + "» vuelve a tener los ejercicios del plan.", "Se pierden los cambios que le hiciste."]
+      texto: ["«" + nombreDe(l || { nombre: "" }) + "» vuelve a tener los ejercicios del plan.", "Se pierden los cambios que le hiciste.",
+        estado.sesionActiva && estado.sesionActiva.listaId === id ? "También se descartará la sesión en curso." : null]
     });
     if (!contenedor.isConnected) return;
     if (!si) { if (boton.isConnected) boton.focus({ preventScroll: true }); return; }
-    restaurarListaPlan(estado, id, Date.now());
+    restaurarLista(estado, id, Date.now());
     guardarOAvisar(almacen, "Lista restaurada.");
     pintarInicio(".hoy-plan h2");
   }

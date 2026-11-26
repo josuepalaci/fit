@@ -9,6 +9,8 @@ import { listaPlanOriginal, LISTAS_PLAN } from "../js/semilla.js";
 import { ordenarEjercicios } from "../js/ordenador.js";
 import { indexar } from "../js/catalogo.js";
 import { validarArchivo } from "../js/importar.js";
+import { adaptarLista } from "../js/niveles.js";
+import { dosisPara } from "../js/dosis.js";
 
 const E = (id, tipo, principal) => ({ id, nombre: id, tipo, musculos: { principal, secundarios: [] } });
 const indice = indexar([
@@ -170,18 +172,46 @@ test("alternarFijado fija y suelta solo ejercicios de la lista", () => {
   assert.equal("fijados" in l, false);
 });
 
-test("ponerDosis recorta, quita con texto vacío y no deja un objeto vacío", () => {
+test("ponerDosis recorta, fija el ejercicio, quita con texto vacío y no deja un objeto vacío", () => {
   const l = { id: "l-x", ejercicios: ["curl", "plancha"] };
   ponerDosis(l, "curl", "  4×12  ");
+  assert.deepEqual(l.fijados, ["curl"]);
   ponerDosis(l, "plancha", "3×40 s");
   assert.deepEqual(l.dosis, { curl: "4×12", plancha: "3×40 s" });
+  assert.deepEqual(l.fijados, ["curl", "plancha"]);
+  ponerDosis(l, "curl", "4×10");
+  assert.deepEqual(l.fijados, ["curl", "plancha"]);
   ponerDosis(l, "curl", "   ");
   assert.deepEqual(l.dosis, { plancha: "3×40 s" });
+  assert.deepEqual(l.fijados, ["curl", "plancha"], "borrar la dosis no suelta el ejercicio");
   ponerDosis(l, "plancha", "");
   assert.equal("dosis" in l, false);
   ponerDosis(l, "no-esta", "3×10");
   ponerDosis(l, "__proto__", "3×10");
   assert.equal("dosis" in l, false);
+  assert.deepEqual(l.fijados, ["curl", "plancha"]);
+});
+
+test("soltar un ejercicio con dosis conserva la dosis", () => {
+  const l = { id: "l-x", ejercicios: ["curl"] };
+  ponerDosis(l, "curl", "4×12");
+  assert.equal(alternarFijado(l, "curl"), false);
+  assert.equal("fijados" in l, false);
+  assert.deepEqual(l.dosis, { curl: "4×12" });
+});
+
+test("con dosis escrita el nivel no sustituye el ejercicio y la sesión usa esa dosis", () => {
+  const ix = indexar([
+    { ...E("silla", "compuesto", "cuadriceps"), lugar: "casa", familia: "sent", nivel: 1, dosis: "3×10" },
+    { ...E("libre", "compuesto", "cuadriceps"), lugar: "casa", familia: "sent", nivel: 2, dosis: "3×12" }
+  ]);
+  const l = { id: "l-x", ejercicios: ["libre"] };
+  const usar = () => adaptarLista(l.ejercicios, { lugar: "casa", nivel: "principiante", sustituciones: {}, fijados: l.fijados }, ix)[0].usar;
+  assert.equal(usar(), "silla");
+  ponerDosis(l, "libre", "5×5");
+  assert.equal(usar(), "libre");
+  assert.equal(dosisPara({ ejercicio: ix.get("libre"), lista: l, idOriginal: "libre", usar: "libre", nivel: "principiante" }), "5×5");
+  assert.equal(dosisPara({ ejercicio: ix.get("libre"), lista: { ...l, grupo: "plan" }, idOriginal: "libre", usar: "libre", nivel: "principiante", seriesSemana: 1 }), "5×5");
 });
 
 test("quitarDeLista también quita su fijado y su dosis", () => {
